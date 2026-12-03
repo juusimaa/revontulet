@@ -159,6 +159,8 @@ private struct MediumFacts: View {
                     .monospacedDigit()
                     .lineLimit(2)
                     .foregroundStyle(.white)
+                    // Keeps the top row clear of the refresh button in the corner.
+                    .padding(.trailing, 20)
             }
             if let soon = Self.soonValue(snapshot) {
                 MediumRow(label: Text("Soon"), value: soon, lines: 3)
