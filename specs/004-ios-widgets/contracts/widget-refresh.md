@@ -48,6 +48,9 @@ Rules:
 ## Tap behaviour
 
 - No `widgetURL`. A tap opens the app on its main screen; Lock Screen widgets ask for unlock first.
+- Small and medium (5.1): a refresh button top right runs `RefreshWidgetIntent`, which does nothing; WidgetKit
+  then reloads the timeline and the provider flow above fetches if due. Shown for `current`, `stale` and
+  `noData`, hidden for `noPlace` and `sample`. The rest of the widget still opens the app.
 
 ## Accessibility contract (per family)
 

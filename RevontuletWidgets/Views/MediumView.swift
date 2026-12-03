@@ -28,6 +28,10 @@ struct MediumView: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
+        // Outside the merged element so VoiceOver reaches it.
+        .overlay(alignment: .topTrailing) {
+            if entry.showsRefresh { RefreshButton() }
+        }
     }
 
     // MARK: VoiceOver
@@ -97,10 +101,12 @@ private struct MediumHeadline: View {
             .widgetAccentable()
             .lineLimit(1)
             .minimumScaleFactor(0.5)
+            .invalidatableContent()
         Text(entry.isStale ? String(localized: "Old data · \(age)") : String(localized: snapshot.reason.title))
             .font(.footnote.weight(.medium))
             .foregroundStyle(.white.opacity(0.88))
             .lineLimit(2)
+            .invalidatableContent()
             .padding(.top, 1)
         HStack(spacing: 0) {
             Text(entry.placeName)
@@ -115,6 +121,7 @@ private struct MediumHeadline: View {
         }
         .font(.caption2)
         .foregroundStyle(.white.opacity(0.7))
+        .invalidatableContent()
         .padding(.top, 5)
     }
 }
