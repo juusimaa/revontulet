@@ -297,5 +297,6 @@ Enable Low Power Mode and verify the widgets fall back to the stale look when da
   since the last time they opened the app sees the old place until they open it.
 - The widgets reuse the core's chance rules and the cached result; sharing that between the app
   and the widgets stays on the device (Principle III keeps domain logic in AuroraCore).
-- Live Activities, Control Center controls and interactive widget buttons are out of scope.
+- Live Activities and Control Center controls are out of scope. Since 5.1 the small and medium widgets
+  have one interactive button, refresh (docs/superpowers/specs/2026-12-03-widget-refresh-button-design.md).
 - Android widgets are out of scope.

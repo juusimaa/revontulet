@@ -66,6 +66,10 @@ struct SmallView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(WidgetFormat.accessibilityLabel(for: entry))
+        // Outside the merged element so VoiceOver reaches it.
+        .overlay(alignment: .topTrailing) {
+            if entry.showsRefresh { RefreshButton() }
+        }
     }
 
     /// Level word, then the reason (or "Old data" when stale), then place and age.
@@ -78,6 +82,7 @@ struct SmallView: View {
             .lineLimit(1)
             .minimumScaleFactor(0.4)
             .fixedSize(horizontal: false, vertical: true)
+            .invalidatableContent()
         Text(stale ? String(localized: "Old data") : String(localized: snapshot.reason.title))
             .font(.subheadline.weight(.medium))
             .foregroundStyle(.white.opacity(0.88))
@@ -87,6 +92,7 @@ struct SmallView: View {
             .font(.caption)
             .foregroundStyle(.white.opacity(0.7))
             .lineLimit(1)
+            .invalidatableContent()
             .padding(.top, 6)
     }
 

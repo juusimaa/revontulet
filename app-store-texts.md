@@ -1,22 +1,22 @@
-# Revontulet 5.0.1: App Store texts
+# Revontulet 5.1: App Store texts
 
 (Limits: What's New 4000 chars, Description 4000 chars, Keywords 100 chars, Promotional Text 170 chars.)
 
 Screenshots (iPhone 17 Pro, 1206x2622, in app-store-header/screenshots/5.0, ignored by git; unchanged since 5.0):
 1 main, 2 widgets, 3 map, 4 forecast, 5 details, 6 alerts; for fi, sv and en.
 
-Only What's New changes in 5.0.1; the description, keywords and promotional text are the same as in 5.0.
+Only What's New changes in 5.1; the description, keywords and promotional text are the same as in 5.0.
 
 ## WHAT'S NEW IN THIS VERSION
 
 ### Finnish (fi)
-Widgetit päivittyvät nyt kevyemmin ja käyttävät vähemmän muistia. Lisäksi pienempiä korjauksia ja parannuksia.
+Koti-valikon pienessä ja keskikokoisessa widgetissä on nyt päivityspainike: napauta sitä, niin widget hakee uusimmat tiedot avaamatta sovellusta.
 
 ### Swedish (sv)
-Widgetarna uppdateras nu smidigare och använder mindre minne. Dessutom mindre korrigeringar och förbättringar.
+Den lilla och den medelstora widgeten på hemskärmen har nu en uppdateringsknapp: tryck på den så hämtar widgeten de senaste uppgifterna utan att du behöver öppna appen.
 
 ### English (en)
-Widgets now update more efficiently and use less memory. Plus smaller fixes and improvements.
+The small and medium Home Screen widgets now have a refresh button: tap it and the widget fetches the latest data without opening the app.
 
 
 ## DESCRIPTION  (3.0.2 text plus the map and widgets sections; limit 4000 chars)

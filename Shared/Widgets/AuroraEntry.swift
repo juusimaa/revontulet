@@ -33,6 +33,14 @@ struct AuroraEntry: TimelineEntry {
 
     var isSample: Bool { state == .sample }
 
+    /// Whether the small and medium widgets show the refresh button: not where a fetch cannot help.
+    var showsRefresh: Bool {
+        switch state {
+        case .current, .stale, .noData: true
+        case .noPlace, .sample: false
+        }
+    }
+
     /// The gallery and placeholder entry. The place is a real town so the layout looks plausible; the
     /// views add the "Sample" marker.
     static func sample(at date: Date) -> AuroraEntry {
