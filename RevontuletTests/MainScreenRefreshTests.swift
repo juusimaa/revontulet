@@ -109,6 +109,40 @@ struct MainScreenRefreshTests {
         #expect(!model.isRefreshing)
     }
 
+    /// Without a location fix nothing refreshes the stored outlook, so it must not look current.
+    @Test func oldOutlookIsNotShownAsCurrent() async throws {
+        let computed = Date(timeIntervalSince1970: 1_790_000_000)
+        let end = computed.addingTimeInterval(8 * 3_600)
+        func night(_ which: NightKind, end: Date?) -> NightOutlook {
+            NightOutlook(which: which, night: Night(start: computed, end: end, relevantStart: nil, relevantEnd: nil,
+                                                    reachesDark: true), availability: .available)
+        }
+        let stored = OutlookSnapshot(
+            place: Place(coordinate: Coordinate(latitude: 66.5, longitude: 25.7), municipalityCode: "698",
+                         source: .currentLocation),
+            zoneID: "PEL", computedAt: computed,
+            soon: SoonSignal(state: .likely, arrivalMinutes: 15, dataTime: computed, showsOnMainScreen: true),
+            outlook: Outlook(tonight: night(.tonight, end: end), tomorrow: night(.tomorrow, end: nil), computedAt: computed))
+
+        func shown(at now: Date) async throws -> OutlookSnapshot? {
+            let suite = "MainScreenRefreshTests.\(UUID().uuidString)"
+            let model = MainScreenModel(
+                service: try AuroraService(http: UITestHTTPClient(), cache: InMemoryResultCache()),
+                outlookService: OutlookService(http: UITestHTTPClient(), cache: InMemoryOutlookCache(stored)),
+                location: NoLocation(), placeStore: PlaceSelectionStore(defaults: try #require(UserDefaults(suiteName: suite))),
+                now: { now })
+            await model.showCachedResult()
+            await model.refresh()
+            return model.outlook
+        }
+
+        #expect(try await shown(at: computed.addingTimeInterval(60)) == stored)
+        let later = try #require(await shown(at: computed.addingTimeInterval(4 * 3_600)))
+        #expect(later.soon.state == .unknown)
+        #expect(later.outlook == stored.outlook)
+        #expect(try await shown(at: end)?.outlook == nil)
+    }
+
     // MARK: - Map page (issue #2)
 
     @Test func refreshFillsTheMapWithoutAnotherFetch() async throws {

@@ -123,6 +123,24 @@ struct WidgetRefreshPolicyTests {
         }
     }
 
+    /// The age label advances without a reload: every 5 minutes for the first hour, then hourly for a day.
+    @Test func laterEntriesFollowTheAgeLabel() {
+        let measured = Self.utc("2026-01-10T18:00:00Z")
+        let now = measured.addingTimeInterval(12 * 60)
+        let ages = WidgetRefreshPolicy.laterEntries(after: now, measuredAt: measured)
+            .map { Int($0.timeIntervalSince(measured) / 60) }
+        #expect(ages == Array(stride(from: 15, through: 60, by: 5)) + (2...24).map { $0 * 60 })
+        // One of them is the moment the data turns stale.
+        #expect(ages.contains(30))
+    }
+
+    @Test func laterEntriesAreStrictlyAfterNow() {
+        let measured = Self.utc("2026-01-10T18:00:00Z")
+        let first = WidgetRefreshPolicy.laterEntries(after: measured.addingTimeInterval(30 * 60), measuredAt: measured).first
+        #expect(first == measured.addingTimeInterval(35 * 60))
+        #expect(WidgetRefreshPolicy.laterEntries(after: measured.addingTimeInterval(86_400), measuredAt: measured).isEmpty)
+    }
+
     /// The first minute from `date` at which it is no longer too light at Oulu.
     private static func firstNotTooLight(from date: Date) -> Date {
         var time = date

@@ -87,10 +87,19 @@ public final class APNSPushSender: PushSender {
     private let client: APNSClient<JSONDecoder, JSONEncoder>
     private let topic: String
     private let logger: Logger
+    /// How long APNs may take to answer; APNSwift itself waits forever.
+    private let timeout: Duration
 
-    public init(configuration: Configuration, logger: Logger) throws {
+    init(client: APNSClient<JSONDecoder, JSONEncoder>, topic: String, logger: Logger, timeout: Duration = .seconds(15)) {
+        self.client = client
+        self.topic = topic
+        self.logger = logger
+        self.timeout = timeout
+    }
+
+    public convenience init(configuration: Configuration, logger: Logger) throws {
         let pem = try String(contentsOfFile: configuration.apnsKeyPath, encoding: .utf8)
-        client = APNSClient(
+        let client = APNSClient(
             configuration: APNSClientConfiguration(
                 authenticationMethod: .jwt(
                     privateKey: try P256.Signing.PrivateKey(pemRepresentation: pem),
@@ -100,8 +109,7 @@ public final class APNSPushSender: PushSender {
             eventLoopGroupProvider: .shared(HTTPClient.defaultEventLoopGroup),
             responseDecoder: JSONDecoder(),
             requestEncoder: JSONEncoder())
-        topic = configuration.apnsTopic
-        self.logger = logger
+        self.init(client: client, topic: configuration.apnsTopic, logger: logger)
     }
 
     public func shutdown() async throws {
@@ -109,6 +117,19 @@ public final class APNSPushSender: PushSender {
     }
 
     public func send(_ request: PushRequest) async -> PushResult {
+        await withTaskGroup(of: PushResult?.self) { group in
+            group.addTask { await self.sendWithoutTimeout(request) }
+            group.addTask {
+                try? await Task.sleep(for: self.timeout)
+                return nil
+            }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first ?? .retryable
+        }
+    }
+
+    private func sendWithoutTimeout(_ request: PushRequest) async -> PushResult {
         do {
             _ = try await client.send(Self.apnsRequest(for: request, topic: topic))
             return .delivered

@@ -85,6 +85,55 @@ struct RIndexTests {
         #expect(RIndex.compute(samples: [], end: end) == nil)
     }
 
+    /// X at `i` × 10 s before `end`, with Y and Z constant.
+    private func quietSamples(end: Date, count: Int = 63, x: (Int) -> Double) -> [MagnetometerSample] {
+        (1...count).map { i in
+            MagnetometerSample(stationID: "T", time: end.addingTimeInterval(Double(-10 * i)), x: x(i), y: 1, z: 2)
+        }
+    }
+
+    /// FMI's data has single bad 10 s samples; one of 100 nT would show High for ten minutes.
+    @Test(arguments: [1, 2, 20, 45, 61, 62])
+    func oneBadSampleDoesNotCount(position: Int) {
+        let end = utc("2026-10-22T12:00:00Z")
+        let samples = quietSamples(end: end) { $0 == position ? 100 : 0 }
+        #expect(RIndex.compute(samples: samples, end: end) == 0)
+    }
+
+    /// Muonio on 2025-12-07: the bad sample came right after a missing one.
+    @Test func aBadSampleBesideAGapDoesNotCount() {
+        let end = utc("2026-10-22T12:00:00Z")
+        let samples = quietSamples(end: end) { $0 == 20 ? 8_164 : 0 }.filter { $0.time != end.addingTimeInterval(-210) }
+        #expect(RIndex.compute(samples: samples, end: end) == 0)
+    }
+
+    @Test func severalBadSamplesStillGiveAValue() {
+        let end = utc("2026-10-22T12:00:00Z")
+        let samples = quietSamples(end: end) { [5, 12, 30, 44, 58].contains($0) ? -30_000 : 0 }
+        #expect(RIndex.compute(samples: samples, end: end) == 0)
+    }
+
+    /// A jump that stays is activity, not a bad sample.
+    @Test func aLastingJumpCounts() {
+        let end = utc("2026-10-22T12:00:00Z")
+        let samples = quietSamples(end: end) { $0 <= 2 ? 100 : 0 }
+        let r = RIndex.compute(samples: samples, end: end)
+        #expect(r.map { abs($0 - (RIndex.scale * 200 / 90 - RIndex.offset)) < 1e-9 } == true)
+    }
+
+    /// No recorded sample, including strong nights, is mistaken for a bad one.
+    @Test func recordedActivityHasNoBadSamples() throws {
+        for name in RecordedNight.names {
+            for (station, samples) in try RecordedNight.named(name).magnetometer {
+                let fields = RIndex.fields(samples)
+                let glitches = fields.keys.filter {
+                    fields[$0 - 10] != nil && fields[$0 + 10] != nil && RIndex.isGlitch(at: $0, in: fields)
+                }
+                #expect(glitches.isEmpty, "\(name) \(station)")
+            }
+        }
+    }
+
     @Test func quietFieldIsClampedToZero() {
         let end = utc("2026-10-22T12:00:00Z")
         let samples = (1...61).map {

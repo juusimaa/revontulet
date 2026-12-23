@@ -122,15 +122,15 @@ final class MainScreenModel {
         if case .result = state { true } else { false }
     }
 
-    /// The outlook to show: for the current place only, and never when location is denied or the
-    /// place is outside coverage (contracts/main-screen-additions.md, States).
+    /// The outlook to show: for the current place only, without what no longer holds, and never when
+    /// location is denied or the place is outside coverage (contracts/main-screen-additions.md, States).
     var outlook: OutlookSnapshot? {
         switch state {
         case .locationDenied, .outsideCoverage, .determiningLocation: return nil
         case .loading, .noData, .result: break
         }
         guard let outlookSnapshot, matchesCurrentPlace(outlookSnapshot.place) else { return nil }
-        return outlookSnapshot
+        return outlookSnapshot.current(at: now())
     }
 
     /// A new location fix moves the place a little; the outlook stays while the municipality does.

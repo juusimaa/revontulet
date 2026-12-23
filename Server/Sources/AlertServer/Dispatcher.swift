@@ -1,5 +1,6 @@
 import AuroraCore
 import Foundation
+import Logging
 
 /// The outcome of dispatching one cycle's decisions.
 public struct DispatchReport: Sendable, Equatable {
@@ -44,11 +45,13 @@ public struct Dispatcher: Sendable {
     let sender: any PushSender
     /// Send the bright-moon texts (`ALERT_MOON_KEYS`); otherwise the moon case gets the twilight text.
     let moonKeys: Bool
+    let logger: Logger
 
-    public init(store: RegistrationStore, sender: any PushSender, moonKeys: Bool = false) {
+    public init(store: RegistrationStore, sender: any PushSender, moonKeys: Bool = false, logger: Logger = makeLogger()) {
         self.store = store
         self.sender = sender
         self.moonKeys = moonKeys
+        self.logger = logger
     }
 
     public func dispatch(_ decisions: [AlertDecision], now: Date) async throws -> DispatchReport {
@@ -117,9 +120,15 @@ public struct Dispatcher: Sendable {
             report.failure = .badDeviceTokens
         }
 
+        // The alerts are out, so a failed deletion must not fail the dispatch: the caller would not
+        // save the state and would send them again. The tokens are deleted after the next alert.
         for token in unregistered + (report.failure == nil ? badTokens : []) {
-            try await store.delete(token: token)
-            report.deleted += 1
+            do {
+                try await store.delete(token: token)
+                report.deleted += 1
+            } catch {
+                logger.warning("Deleting a dead registration failed", metadata: ["error": "\(type(of: error))"])
+            }
         }
         return report
     }

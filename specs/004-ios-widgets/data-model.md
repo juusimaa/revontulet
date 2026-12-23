@@ -18,8 +18,8 @@ What one widget draws at one moment. Built by `WidgetSnapshot.make(result:outloo
 | `rValue` | `Double?` | `result.reading.r` |
 | `measuredAt` | `Date` | `result.reading.measuredAt`; the "age" shown is relative to this |
 | `isStale` | `Bool` | `result.isOutdated(now:)`: older than 30 min, the app's limit (FR-008) |
-| `soon` | `SoonSignal?` | `outlook.soon` when the outlook matches the result's place; else nil |
-| `tonight` | `NightOutlook?` | the outlook's tonight entry when it matches; else nil |
+| `soon` | `SoonSignal?` | `outlook.soon` when the outlook matches the result's place, unknown once its data is over 20 min old; else nil |
+| `tonight` | `NightOutlook?` | the outlook's tonight entry when it matches and that night has not ended; else nil |
 
 Rules:
 
@@ -41,7 +41,7 @@ Chosen by the provider per entry; the views switch on it.
 | `noData(reason)` | The result says no valid R, or the place is out of coverage | The app's "no data" / out-of-coverage wording, no level |
 | `placeholder` / `sample` | Redacted loading, and the widget gallery | A plausible sample, clearly a sample |
 
-Transitions: `current → stale` at `measuredAt + 30 min` (second timeline entry, no reload needed);
+Transitions: `current → stale` at `measuredAt + 30 min` (a later timeline entry, no reload needed);
 `stale → current` only when a fetch or the app stores a newer result; `noPlace → current` when the
 app stores its first result or a selection.
 

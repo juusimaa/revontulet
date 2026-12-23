@@ -71,8 +71,8 @@ struct AuroraProvider: TimelineProvider {
         }
     }
 
-    /// The entries from now on (the current one, then the moment it turns stale if that is still ahead)
-    /// and when to reload next (contracts/widget-refresh.md, steps 1-2 and 5-7).
+    /// The entries from now on (the current one, then later ones that keep its age up to date and turn it
+    /// stale) and when to reload next (contracts/widget-refresh.md, steps 1-2 and 5-7).
     func build(family: WidgetFamily) async -> (entries: [AuroraEntry], nextReload: Date) {
         let now = now()
         let selection = readSelection()
@@ -90,7 +90,8 @@ struct AuroraProvider: TimelineProvider {
             place = Place(coordinate: name.representativePoint, municipalityCode: name.code, source: .manual)
         case .currentLocation:
             // Outside coverage the app never stores a result, so this is also the out-of-coverage case.
-            guard let cached = stored else { return noPlace(now) }
+            // A place chosen by hand earlier is not the user's location.
+            guard let cached = stored, cached.place.source == .currentLocation else { return noPlace(now) }
             place = cached.place
             municipality = try? MunicipalityNames.lookup(code: place.municipalityCode)
         }
@@ -112,15 +113,15 @@ struct AuroraProvider: TimelineProvider {
         let outlook: OutlookSnapshot? = family == .systemMedium
             ? await raced(until: deadline, fallback: await loadOutlook()) { await fetchOutlook(place, now) }
             : nil
-        let snapshot = WidgetSnapshot.make(result: cached, outlook: outlook, now: now)
-        var entries = [AuroraEntry(date: now, state: snapshot.isStale ? .stale(snapshot) : .current(snapshot),
-                                   placeName: placeName)]
-        // A second entry turns the widget stale without a reload (data-model.md, transitions).
-        let staleAt = WidgetRefreshPolicy.staleMoment(measuredAt: cached.reading.measuredAt)
-        if staleAt > now {
-            var stale = WidgetSnapshot.make(result: cached, outlook: outlook, now: staleAt)
-            stale.isStale = true // isOutdated is strict, so it is still false at exactly this moment
-            entries.append(AuroraEntry(date: staleAt, state: .stale(stale), placeName: placeName))
+        let measuredAt = cached.reading.measuredAt
+        let staleAt = WidgetRefreshPolicy.staleMoment(measuredAt: measuredAt)
+        // The later entries redraw the widget without a reload (data-model.md, transitions).
+        let entries = ([now] + WidgetRefreshPolicy.laterEntries(after: now, measuredAt: measuredAt)).map { date in
+            var snapshot = WidgetSnapshot.make(result: cached, outlook: outlook, now: date)
+            // isOutdated is strict, so it is still false at exactly staleAt.
+            if date > now, date >= staleAt { snapshot.isStale = true }
+            return AuroraEntry(
+                date: date, state: snapshot.isStale ? .stale(snapshot) : .current(snapshot), placeName: placeName)
         }
         return (entries, nextReload)
     }
@@ -137,12 +138,12 @@ struct AuroraProvider: TimelineProvider {
             }
             let first = await group.next() ?? .none
             group.cancelAll()
+            // The group waits for `work`, and the shared fetch behind it ends only when cancelled here.
+            // After `cancelAll`, so work that has not reached the loader yet does not start a fetch.
+            if case .none = first { await cancelFetch() }
             return first
         }
-        guard let value else {
-            await cancelFetch()
-            return fallback
-        }
+        guard let value else { return fallback }
         return value ?? fallback
     }
 

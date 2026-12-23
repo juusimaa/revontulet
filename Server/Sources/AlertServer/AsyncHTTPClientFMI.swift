@@ -1,6 +1,7 @@
 import AsyncHTTPClient
 import Foundation
 import Logging
+import NIOCore
 
 /// FMI requests for `ZoneEvaluator` over AsyncHTTPClient, so the service does not depend on
 /// FoundationNetworking on Linux (research R3).
@@ -24,10 +25,13 @@ public struct AsyncHTTPClientFMI: FMIHTTPClient {
         return (Data(body.readableBytesView), Int(response.status.code))
     }
 
-    /// A client for FMI: decompresses gzip responses.
-    public static func makeClient() -> HTTPClient {
+    /// A client for FMI: decompresses gzip responses, and gives up on a response that stops arriving.
+    /// The timeout of `execute` ends at the response head, so without this a stalled body would stop
+    /// the evaluation loop for good.
+    public static func makeClient(readTimeout: TimeAmount = .seconds(30)) -> HTTPClient {
         var configuration = HTTPClient.Configuration()
         configuration.decompression = .enabled(limit: .ratio(50))
+        configuration.timeout.read = readTimeout
         return HTTPClient(eventLoopGroupProvider: .singleton, configuration: configuration)
     }
 }

@@ -26,8 +26,10 @@ Rejected: needs a backend beyond alerts (constitution II).
 **Decision**: `WidgetRefreshPolicy` suggests the next reload date from the place and the time:
 15 minutes while it is not "too light" at the place and the aurora season is on (the same darkness
 function the alert season uses); otherwise the next time it gets dark minus 15 minutes, capped at
-3 hours. Each timeline also carries a second entry at the moment the data turns stale
-(`measuredAt` plus 30 minutes, the app's outdated limit), so the stale look shows without a reload.
+3 hours. Each timeline also carries later entries, so the age keeps up and the stale look shows
+(`measuredAt` plus 30 minutes, the app's outdated limit) without a reload: every 5 minutes, the
+closest spacing Apple recommends, for the first hour, then hourly. The age shown can therefore be up
+to 5 minutes behind.
 
 **Rationale**: The system gives a widget a limited daily reload budget and treats the date as a
 hint; asking for 15 minutes only when it matters spends the budget where activity matters, and the

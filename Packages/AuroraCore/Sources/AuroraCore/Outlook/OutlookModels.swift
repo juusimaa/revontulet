@@ -296,4 +296,15 @@ public struct OutlookSnapshot: Sendable, Hashable, Codable {
         self.watches = watches
         self.clouds = clouds
     }
+
+    /// The snapshot as it may be shown at `now`, without a refresh: "soon" is unknown once its solar
+    /// wind data is over 20 minutes old, as when computed, and the nights go once tonight has ended.
+    public func current(at now: Date) -> OutlookSnapshot {
+        var current = self
+        if now.timeIntervalSince(soon.dataTime ?? computedAt) > SoonCalculator.maximumAge {
+            current.soon = SoonSignal(state: .unknown, latest: soon.latest, dataTime: soon.dataTime)
+        }
+        if let end = outlook?.tonight.night.end, end <= now { current.outlook = nil }
+        return current
+    }
 }

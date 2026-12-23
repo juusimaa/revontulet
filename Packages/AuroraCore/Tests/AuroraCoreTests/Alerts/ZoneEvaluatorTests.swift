@@ -60,6 +60,28 @@ struct ZoneEvaluatorTests {
         #expect(conditions.allSatisfy { !$0.chance.cloudsIncluded })
     }
 
+    /// A brief cloud outage must not turn an overcast sky into "clouds unknown", which can alert.
+    @Test func failedCloudFetchKeepsTheLastCloudsForThirtyMinutes() async throws {
+        let http = try NightReplayHTTPClient(strong)
+        let evaluator = try ZoneEvaluator(http: http)
+        // Some zones have no cloud observation near enough even when all is well.
+        func withClouds(_ conditions: [ZoneCondition]) -> [String] {
+            conditions.filter(\.chance.cloudsIncluded).map(\.zoneID)
+        }
+        let known = withClouds(try await evaluator.evaluate(at: midnight))
+        #expect(!known.isEmpty)
+        http.setFailing(NightReplayHTTPClient.cloudsQuery, true)
+
+        for minutes in [10.0, 20, 30] {
+            let conditions = try await evaluator.evaluate(at: midnight.addingTimeInterval(minutes * 60))
+            #expect(withClouds(conditions) == known, "\(minutes) min")
+        }
+        let late = try await evaluator.evaluate(at: midnight.addingTimeInterval(35 * 60))
+        #expect(withClouds(late).isEmpty)
+        // Every cycle from the first failure on tries again.
+        #expect(http.requests(for: NightReplayHTTPClient.cloudsQuery).count == 5)
+    }
+
     @Test func failedMagnetometerFetchThrowsOffline() async throws {
         let http = try NightReplayHTTPClient(strong)
         http.setFailing(NightReplayHTTPClient.magnetometerQuery, true)

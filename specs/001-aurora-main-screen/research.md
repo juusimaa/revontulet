@@ -37,6 +37,15 @@ with `scale = 45` and `offset = 1.5` unchanged. Time alignment: FMI labels R wit
 last 10 s averaging interval, so R at time T uses the 61 samples at T − 610 s … T − 10 s (ending
 the window at T itself gives max error 14). The app shows R's time as the newest sample + 10 s.
 
+Bad samples (2026-12-23): FMI's data has single bad 10 s values, which lift R for ten minutes. On
+the nights cached for calibration, Muonio had eight from October to December 2025, up to R 158,581
+(red is 300). A sample is left out when it is at least 20 nT (summed over X, Y and Z) from both
+neighbours and they are within half of that of each other; with one neighbour missing, or for the
+newest sample, a 20 nT jump is left out until the next sample confirms it. This drops all eight and
+no real sample: the largest real jump away and back is 11.5 nT in the recorded alert nights, and
+none of the more than 4,000 jumps over 20 nT in the storm of 2024-05-10 (17–24 UTC) matches. Not covered: a
+lasting change of FMI's baseline, as on 2024-09-06 at 00:00 UTC (R about 65,000 at every station).
+
 **Rationale**: Principle I (open data only). The user chose this over FMI's undocumented chart
 endpoint (see R2).
 

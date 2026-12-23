@@ -33,10 +33,11 @@ public struct WidgetSnapshot: Sendable, Hashable {
         self.tonight = tonight
     }
 
-    /// The outlook is used only when it belongs to the result's municipality.
+    /// The outlook is used only when it belongs to the result's municipality, and only what still
+    /// holds at `now`.
     public static func make(result: AuroraResult, outlook: OutlookSnapshot?, now: Date) -> WidgetSnapshot {
         let code = result.place.municipalityCode
-        let matching = outlook.flatMap { $0.place.municipalityCode == code ? $0 : nil }
+        let matching = outlook.flatMap { $0.place.municipalityCode == code ? $0.current(at: now) : nil }
         let tonight = matching?.outlook.flatMap { $0.tonight.which == .tonight ? $0.tonight : nil }
         return WidgetSnapshot(
             level: result.chance.level, reason: result.reason, cloudsIncluded: result.chance.cloudsIncluded,

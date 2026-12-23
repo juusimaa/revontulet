@@ -42,7 +42,7 @@ public struct AlertSyncState: Sendable, Hashable, Codable {
     public var desired: Desired
     /// The last state the service acknowledged for `confirmedToken`; nil when unknown.
     public var confirmed: Desired?
-    /// The token the service has the `confirmed` registration for.
+    /// The token last sent to the service, confirmed or not; nil once its deletion is confirmed.
     public var confirmedToken: String?
     /// When the service last confirmed; for the once-a-day re-confirmation (FR-014).
     public var confirmedAt: Date?
@@ -174,6 +174,8 @@ public actor AlertSync {
         if let old = state.confirmedToken, old != token, !state.staleTokens.contains(old) {
             state.staleTokens.append(old)
         }
+        // A token that is issued again is live, so its registration must stay.
+        state.staleTokens.removeAll { $0 == token }
         state.token = token
         state.rejection = nil
         await update(state)
@@ -261,11 +263,16 @@ public actor AlertSync {
                 let stale = snapshot.confirmed != snapshot.desired || snapshot.confirmedToken != token
                 let due = snapshot.confirmedAt.map { now.timeIntervalSince($0) >= Self.reconfirmAfter } ?? true
                 if stale || due {
+                    if stale {
+                        var state = snapshot
+                        if let replaced = state.confirmedToken, replaced != token, !state.staleTokens.contains(replaced) {
+                            state.staleTokens.append(replaced)
+                        }
+                        state.confirmedToken = token
+                        await markUnconfirmed(state)
+                    }
                     try await api.upsert(RegistrationUpsert(token: token, zone: zone, threshold: threshold))
                     var state = await current()
-                    if let replaced = state.confirmedToken, replaced != token, !state.staleTokens.contains(replaced) {
-                        state.staleTokens.append(replaced)
-                    }
                     state.confirmed = snapshot.desired
                     state.confirmedToken = token
                     state.confirmedAt = now
@@ -277,6 +284,7 @@ public actor AlertSync {
                 }
             case .disabled:
                 if let token = snapshot.confirmedToken ?? snapshot.token, snapshot.rejection == nil, snapshot.isPending {
+                    await markUnconfirmed(snapshot)
                     try await api.delete(RegistrationToken(token: token))
                     var state = await current()
                     state.confirmed = .disabled
@@ -285,7 +293,10 @@ public actor AlertSync {
                 }
             }
             for token in snapshot.staleTokens {
-                try await api.delete(RegistrationToken(token: token))
+                // It may have become the live token again, here or while a request was out.
+                if await current().token != token {
+                    try await api.delete(RegistrationToken(token: token))
+                }
                 var state = await current()
                 state.staleTokens.removeAll { $0 == token }
                 await update(state)
@@ -295,6 +306,14 @@ public actor AlertSync {
         } catch {
             await handle(error, sent: snapshot, now: now)
         }
+    }
+
+    /// Call before sending a change: the service may store it and the answer still get lost, so until
+    /// the answer arrives nothing counts as confirmed and any later change is sent.
+    private func markUnconfirmed(_ snapshot: AlertSyncState) async {
+        var state = snapshot
+        state.confirmed = nil
+        await update(state)
     }
 
     private func handle(_ failure: AlertAPIFailure, sent snapshot: AlertSyncState, now: Date) async {
