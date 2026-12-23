@@ -128,6 +128,35 @@ struct AuroraServiceCachingTests {
         #expect(await service.cachedResult() == stored)
     }
 
+    /// Holds cloud requests until cancelled, as URLSession does with a slow server.
+    private struct StalledCloudsClient: HTTPClient {
+        let base: StubHTTPClient
+        let cloudsRequested: AsyncStream<Void>.Continuation
+
+        func get(_ url: URL) async throws -> (Data, Int) {
+            if url.absoluteString.contains("weather") {
+                cloudsRequested.yield()
+                try await Task.sleep(for: .seconds(60))
+            }
+            return try await base.get(url)
+        }
+    }
+
+    /// Without the clouds the result would be too optimistic, and widgets would show it as fresh.
+    @Test func cancelledRefreshStoresNothing() async throws {
+        let cache = InMemoryResultCache()
+        let (requested, continuation) = AsyncStream<Void>.makeStream()
+        let service = try AuroraService(
+            http: StalledCloudsClient(base: try onlineClient(), cloudsRequested: continuation), cache: cache)
+
+        let refresh = Task { try await service.refresh(for: rovaniemi, at: now, force: false) }
+        for await _ in requested { break }
+        refresh.cancel()
+
+        await #expect(throws: (any Error).self) { try await refresh.value }
+        #expect(await cache.load() == nil)
+    }
+
     @Test func failedFetchIsRetriedOnTheNextRefresh() async throws {
         let http = try onlineClient()
         let service = try AuroraService(http: http, cache: InMemoryResultCache())

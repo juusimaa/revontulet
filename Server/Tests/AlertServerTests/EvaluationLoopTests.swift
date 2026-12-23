@@ -1,5 +1,6 @@
 import AuroraCore
 import Foundation
+import SQLiteNIO
 import Synchronization
 import Testing
 @testable import AlertServer
@@ -146,6 +147,58 @@ struct EvaluationLoopTests {
             source.set([condition(.high, at: next)])
             #expect(await loop.runCycle(now: next) == .success(alerts: 1))
             #expect(heartbeat.recorded == [false, true])
+        }
+    }
+
+    /// The provider token is rejected partway: those who got the alert must not get it again.
+    @Test func configurationFailureAfterADeliverySavesState() async throws {
+        try await withTemporaryStore { store, _ in
+            for n in 1...3 {
+                try await store.upsert(RegistrationUpsert(token: testToken(n), zone: "OUJ", threshold: .high), now: evening)
+            }
+            let source = StubConditionSource()
+            let sender = FakePushSender()
+            sender.respondToAll(with: .providerTokenRejected)
+            // The first send goes alone, so exactly one is delivered.
+            sender.respond(testToken(1), with: .delivered)
+            let heartbeat = FakeHeartbeat()
+            let loop = makeLoop(source: source, store: store, sender: sender, heartbeat: heartbeat)
+
+            source.set([condition(.high, at: evening)])
+            #expect(await loop.runCycle(now: evening) == .dispatchFailed)
+            #expect(heartbeat.recorded == [false])
+            #expect(try await store.zoneStates(as: ZoneAlertState.self)["OUJ"]?.alertsTonight == 1)
+
+            let next = evening.addingTimeInterval(300)
+            source.set([condition(.high, at: next)])
+            #expect(await loop.runCycle(now: next) == .success(alerts: 0))
+            #expect(sender.sent.filter { $0.token == testToken(1) }.count == 1)
+        }
+    }
+
+    /// Dead tokens that cannot be deleted must not make the alert go out again every cycle.
+    @Test func failedDeletionStillSavesState() async throws {
+        try await withTemporaryStore { store, path in
+            for n in 1...2 {
+                try await store.upsert(RegistrationUpsert(token: testToken(n), zone: "OUJ", threshold: .high), now: evening)
+            }
+            let other = try await SQLiteConnection.open(storage: .file(path: path))
+            _ = try await other.query(
+                "CREATE TRIGGER no_delete BEFORE DELETE ON registrations BEGIN SELECT RAISE(ABORT, 'full'); END")
+            try await other.close()
+            let source = StubConditionSource()
+            let sender = FakePushSender()
+            sender.respond(testToken(2), with: .unregistered(timestamp: evening))
+            let loop = makeLoop(source: source, store: store, sender: sender, heartbeat: FakeHeartbeat())
+
+            source.set([condition(.high, at: evening)])
+            #expect(await loop.runCycle(now: evening) == .success(alerts: 1))
+            #expect(try await store.registrationCount() == 2)
+
+            let next = evening.addingTimeInterval(300)
+            source.set([condition(.high, at: next)])
+            #expect(await loop.runCycle(now: next) == .success(alerts: 0))
+            #expect(sender.sent.count == 2)
         }
     }
 

@@ -21,7 +21,7 @@ let evaluationLoop = EvaluationLoop(
     source: try ZoneEvaluator(http: AsyncHTTPClientFMI(client: httpClient)),
     store: store,
     dispatcher: Dispatcher(
-        store: store, sender: pushSender, moonKeys: configuration.moonKeys),
+        store: store, sender: pushSender, moonKeys: configuration.moonKeys, logger: logger),
     health: health,
     heartbeat: HealthcheckPinger(url: configuration.healthcheckPingURL, client: httpClient, logger: logger),
     logger: logger

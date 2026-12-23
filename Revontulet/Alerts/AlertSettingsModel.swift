@@ -135,7 +135,7 @@ final class AlertSettingsModel {
     }
 
     func turnOn() async {
-        guard let zone = syncState.zone else { return }
+        guard syncState.zone != nil else { return }
         setupFailed = false
         isAskingPermission = true
         let allowed = await permissionProvider.request()
@@ -146,6 +146,8 @@ final class AlertSettingsModel {
             setupFailed = permission == .notDetermined
             return
         }
+        // Read after the prompt: the main screen may have resolved another zone while it was showing.
+        guard let zone = await sync.state.zone else { return }
         push.register()
         await sync.setDesired(.enabled(zone: zone, threshold: threshold))
         await refresh()

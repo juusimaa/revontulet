@@ -29,6 +29,9 @@ Behaviour:
 - `soon` and `tonight` come from `outlook` only when its place's municipality code equals the
   result's; otherwise both are nil.
 - `tonight` is the outlook entry whose `which == .tonight`, nil when there is none.
+- Both go through `OutlookSnapshot.current(at: now)`: `soon` is unknown once its solar wind data is
+  over 20 minutes old, and `tonight` is nil once that night has ended. The app's main screen uses
+  the same function.
 
 Tests: each level and reason copied; stale at 30 min + 1 s and not at exactly 30 min; outlook of
 another municipality ignored; missing outlook; missing R value.
@@ -50,6 +53,10 @@ public enum WidgetRefreshPolicy {
 
     /// The moment a result measured at `measuredAt` turns stale (measuredAt + 30 min).
     public static func staleMoment(measuredAt: Date) -> Date
+
+    /// When later timeline entries redraw the age: at every 5 minutes of data age up to an hour,
+    /// then every hour up to 24. Only dates after `now`; includes `staleMoment`.
+    public static func laterEntries(after now: Date, measuredAt: Date) -> [Date]
 }
 ```
 

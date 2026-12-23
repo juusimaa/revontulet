@@ -30,12 +30,31 @@ struct WidgetSnapshotTests {
         NightOutlook(which: which, night: .tooLight, availability: .tooLight)
     }
 
-    private static func outlook(code: String) -> OutlookSnapshot {
+    private static func outlook(code: String, nightEnd: Date? = nil) -> OutlookSnapshot {
         let now = measuredAt
+        var tonight = night(.tonight)
+        tonight.night.end = nightEnd
         return OutlookSnapshot(
             place: place(code), zoneID: "z", computedAt: now,
-            soon: SoonSignal(state: .likely, arrivalMinutes: 30, showsOnMainScreen: true),
-            outlook: Outlook(tonight: night(.tonight), tomorrow: night(.tomorrow), computedAt: now))
+            soon: SoonSignal(state: .likely, arrivalMinutes: 30, dataTime: now, showsOnMainScreen: true),
+            outlook: Outlook(tonight: tonight, tomorrow: night(.tomorrow), computedAt: now))
+    }
+
+    /// "Soon" from data over 20 minutes old is about a moment already past.
+    @Test func oldSoonIsUnknown() {
+        let o = Self.outlook(code: "890")
+        let edge = Self.measuredAt.addingTimeInterval(20 * 60)
+        #expect(WidgetSnapshot.make(result: Self.result(), outlook: o, now: edge).soon == o.soon)
+        let old = WidgetSnapshot.make(result: Self.result(), outlook: o, now: edge.addingTimeInterval(1)).soon
+        #expect(old?.state == .unknown)
+        #expect(old?.showsOnMainScreen == false)
+    }
+
+    @Test func tonightIsDroppedOnceTheNightHasEnded() {
+        let end = Self.measuredAt.addingTimeInterval(10 * 3_600)
+        let o = Self.outlook(code: "890", nightEnd: end)
+        #expect(WidgetSnapshot.make(result: Self.result(), outlook: o, now: end.addingTimeInterval(-1)).tonight != nil)
+        #expect(WidgetSnapshot.make(result: Self.result(), outlook: o, now: end).tonight == nil)
     }
 
     @Test(arguments: ChanceLevel.allCases)

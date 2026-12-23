@@ -44,16 +44,19 @@ public actor AuroraService {
     ///
     /// A cloud fetch failure gives unknown clouds. A magnetometer fetch failure throws
     /// `AuroraServiceError.offline`, and a response in which no station has a valid R throws
-    /// `AuroraServiceError.noData`; in both cases the stored result is left as it was.
+    /// `AuroraServiceError.noData`; in both cases, and when cancelled, the stored result is left as it was.
     public func refresh(for place: Place, at date: Date, force: Bool) async throws -> AuroraResult {
         let magnetometerDue = force || magnetometer.map { date.timeIntervalSince($0.fetchedAt) >= Self.magnetometerInterval } ?? true
         let cloudsDue = force || clouds.map { date.timeIntervalSince($0.fetchedAt) >= Self.cloudsInterval } ?? true
 
         async let cloudsFetch: [CloudObservation]? = cloudsDue ? try? client.cloudObservations(now: date) : nil
         if magnetometerDue { try await fetchMagnetometer(at: date) }
+        let fetchedClouds = await cloudsFetch
+        // A cancelled cloud fetch looks like a failed one; its result would ignore the clouds.
+        try Task.checkCancellation()
         if cloudsDue {
             // A failed cloud fetch is retried on the next refresh; until then clouds are unknown.
-            clouds = await cloudsFetch.map { (date, $0) }
+            clouds = fetchedClouds.map { (date, $0) }
         }
 
         let readings = Self.readings(stations: stations, samples: magnetometer?.samples ?? [], now: date)

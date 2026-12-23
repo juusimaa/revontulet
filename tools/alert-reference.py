@@ -63,11 +63,28 @@ def distance_km(a: tuple[float, float], b: tuple[float, float]) -> float:
 
 # ---------------------------------------------------------------- R (FMI, research R1 of 001)
 
+def is_glitch(samples: dict[int, tuple[float, float, float]], t: int) -> bool:
+    """One bad 10 s value: at least 20 nT from every known neighbour, and the neighbours within half of that
+    of each other. A jump with only one known neighbour is left out until the next sample confirms it."""
+    if t not in samples:
+        return False
+
+    def distance(a: int, b: int) -> float:
+        return sum(abs(p - q) for p, q in zip(samples[a], samples[b]))
+
+    known = [n for n in (t - 10, t + 10) if n in samples]
+    if not known:
+        return False
+    jump = min(distance(t, n) for n in known)
+    return jump >= 20 and (len(known) == 1 or distance(*known) <= jump / 2)
+
+
 def r_index(samples: dict[int, tuple[float, float, float]], end: int) -> float | None:
     """10 minutes ending at `end`: 61 samples end-610 .. end-10, newest half weighted 2."""
-    window = [samples.get(end - k * 10) for k in range(1, 62)]
-    if sum(1 for w in window if w is None) > 3:
+    times = [end - k * 10 for k in range(1, 62)]
+    if sum(1 for t in times if t not in samples) > 3:
         return None
+    window = [None if is_glitch(samples, t) else samples.get(t) for t in times]
     num = den = 0.0
     for k in range(60):
         a, b = window[k], window[k + 1]

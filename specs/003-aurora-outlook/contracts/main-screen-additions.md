@@ -48,6 +48,7 @@ Rules:
 | Outlook unavailable | unaffected | one row "Outlook unavailable"; the section is not a button (no details to open) |
 | Both nights too light | per rules | one row "Tonight and tomorrow night: None – too light", with "Dark nights return around <date>" (the first time within 120 days that it is no longer too light) |
 | Offline (all fetches failed) | from the cached snapshot if the newest sample is ≤ 20 min old, else hidden | from cached inputs, recomputed for now; "unavailable" if no Kp forecast is cached or it no longer covers tonight |
+| No refresh (e.g. no location fix) | from the cached snapshot if the newest sample is ≤ 20 min old, else hidden | from the cached snapshot until its tonight has ended, then hidden |
 | Headline No data (no R) | hidden | still shown (it does not need R) |
 | Location denied / outside coverage | hidden | hidden |
 

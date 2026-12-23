@@ -44,6 +44,14 @@ public enum WidgetRefreshPolicy {
         measuredAt.addingTimeInterval(AuroraResult.outdatedAfter)
     }
 
+    /// When a widget drawn at `now` is redrawn without a reload, so the age it shows keeps up:
+    /// every 5 minutes (the closest spacing Apple recommends) until the data is an hour old, then on
+    /// every hour, where the age label changes, for a day. Includes `staleMoment`.
+    public static func laterEntries(after now: Date, measuredAt: Date) -> [Date] {
+        let ages = Array(stride(from: 5, through: 60, by: 5)) + (2...24).map { $0 * 60 }
+        return ages.map { measuredAt.addingTimeInterval(Double($0) * 60) }.filter { $0 > now }
+    }
+
     private static func isDue(computedAt: Date, now: Date) -> Bool {
         let age = now.timeIntervalSince(computedAt)
         return age < 0 || age >= magnetometerInterval

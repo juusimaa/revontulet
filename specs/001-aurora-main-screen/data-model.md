@@ -123,7 +123,7 @@ see [contracts/main-screen-states.md](contracts/main-screen-states.md).
   previously used station unless another valid station is at least 5 km closer (no flip-flopping).
 - Cloud station: nearest observation with valid octas within 100 km; else `unknown`.
 - R window: 61 samples (60 differences) ending at the latest sample time common to X, Y, Z; at most
-  3 missing samples; result clamped to ≥ 0.
+  3 missing samples; single bad samples are left out (research R1); result clamped to ≥ 0.
 - Coverage: point-in-polygon on municipalities, else nearest municipality boundary within 15 km,
   else outside coverage.
 - Thresholds: `0 < yellow < red`; validated when bundled data is loaded (tests fail otherwise).

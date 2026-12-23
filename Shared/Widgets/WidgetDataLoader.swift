@@ -25,8 +25,10 @@ actor WidgetDataLoader {
 
     /// The newest stored result for `place`: fetched first when `WidgetRefreshPolicy.resultNeedsFetch` says
     /// so (one fetch shared by concurrent callers), otherwise the cached one. Offline, no data or a cancelled
-    /// fetch leave the store unchanged and return what was cached (nil when nothing was).
+    /// fetch leave the store unchanged and return what was cached (nil when nothing was). A caller already
+    /// cancelled gets nil and starts nothing: `cancel()` has run, so nothing would stop its fetch.
     func result(for place: Place, at now: Date) async -> AuroraResult? {
+        guard !Task.isCancelled else { return nil }
         let code = place.municipalityCode
         if let resultTask, resultTask.code == code { return await resultTask.task.value }
         // Set before any await: the actor is reentrant.
@@ -43,6 +45,7 @@ actor WidgetDataLoader {
 
     /// Same for the outlook snapshot (medium widget only); the zone comes from `AlertZones`.
     func outlook(for place: Place, at now: Date) async -> OutlookSnapshot? {
+        guard !Task.isCancelled else { return nil }
         let code = place.municipalityCode
         if let outlookTask, outlookTask.code == code { return await outlookTask.task.value }
         let task = Task { [outlookService, outlookCache] () -> OutlookSnapshot? in

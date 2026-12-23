@@ -70,7 +70,9 @@ usual and shows the result for the user's own place (US1 scenario 7). No deep li
 | Response | Action |
 |---|---|
 | `200` | Done. |
-| `410 Unregistered` / `410 ExpiredToken` | Delete the registration, unless `confirmed_at` ≥ the start of the UTC day of the response's `timestamp` (a re-registration on that day keeps it; `confirmed_at` has day precision). |
-| `400 BadDeviceToken` / `400 DeviceTokenNotForTopic` | Delete the registration, **unless** more than 10 such responses (or 10%) occur in one cycle; then delete nothing, stop sending this cycle and report failure to the heartbeat, because this is almost certainly a configuration error (the instance's `APNS_ENVIRONMENT` or topic does not match the app builds registering with it). |
-| `403 ExpiredProviderToken`, `InvalidProviderToken` | Configuration error: stop sending, report failure. |
-| `429`, `5xx`, network error | Retry once within the cycle; then drop (no replay, FR-009). |
+| `410 Unregistered` / `410 ExpiredToken` | Delete the registration, unless `confirmed_at` is a later UTC day than the response's `timestamp` (a re-registration). One confirmed on that same day is deleted: `confirmed_at` has day precision, and it is most likely an app removed that day. |
+| `400 BadDeviceToken` / `400 DeviceTokenNotForTopic` | Every recipient is still tried, because anyone can register a made-up token. Then delete the registrations, **unless** nothing was delivered in the cycle and there were more than 10 such responses (or more than 10% of the recipients, if that is more); then delete nothing and report failure to the heartbeat, because this is almost certainly a configuration error (the instance's `APNS_ENVIRONMENT` or topic does not match the app builds registering with it). The alerts count as sent. |
+| `403 ExpiredProviderToken`, `InvalidProviderToken` | Configuration error: stop sending, report failure. The alerts are tried again next cycle only if nothing was delivered, so nobody gets one twice. |
+| `429`, `5xx`, network error, no answer within 15 s | Retry once within the cycle; then drop (no replay, FR-009). |
+
+A deletion that fails is logged and does not fail the cycle; the token is deleted after a later alert.

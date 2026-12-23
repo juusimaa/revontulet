@@ -10,7 +10,8 @@ live in [widget-core-api.md](widget-core-api.md); this file is the shell's wirin
    cached    = shared result cache.load()
 2. place:
      municipality(code)  -> Place(manual:) built from MunicipalityNames (representative point)
-     currentLocation     -> cached?.place (never a location request)
+     currentLocation     -> cached?.place if its source is currentLocation (never a location request,
+                            never a place chosen by hand earlier)
      none available      -> state = noPlace; no fetch; next reload in 60 min (FR-021)
 3. if WidgetRefreshPolicy.resultNeedsFetch(cached, place, now):
        try AuroraService.refresh(for: place, at: now, force: false)   // writes the cache on success
@@ -20,7 +21,8 @@ live in [widget-core-api.md](widget-core-api.md); this file is the shell's wirin
 5. snapshot = WidgetSnapshot.make(result, outlook, now)
 6. entries:
      [ Entry(date: now, state: stale? ? .stale : .current) ]
-     + Entry(date: staleMoment(measuredAt), state: .stale)   if still in the future
+     + one Entry per WidgetRefreshPolicy.laterEntries(after: now, measuredAt), so the age keeps up
+       without a reload; .stale from staleMoment(measuredAt) on. Each has its own snapshot.
 7. policy: .after(WidgetRefreshPolicy.nextReload(after: now, at: place.coordinate))
 ```
 
@@ -30,7 +32,8 @@ Rules:
   families share one fetch (R7). Requests made while a load runs wait for it.
 - `force` is always false. A widget never bypasses the core's intervals.
 - Time budget: the provider returns the cached entry immediately if the fetch has not finished when
-  the system's allowance is nearly used; the fetch task is cancelled and writes nothing.
+  the system's allowance is nearly used (8 s for both fetches together); the fetch task is cancelled
+  and writes nothing.
 - `getSnapshot`: with data, the current entry; in the gallery (`context.isPreview`), the sample
   state. `placeholder`: a redacted layout with the sample.
 - Out-of-coverage and no valid R values map to `noData` with the same wording as the app. When the

@@ -177,6 +177,97 @@ struct AlertSyncTests {
         #expect(api.calls.count == 1)
     }
 
+    /// The phone was offline while the token changed and changed back: the live registration stays.
+    @Test func tokenChangedBackIsNotDeleted() async {
+        let sync = await enabledSync()
+        api.fail(with: .unreachable)
+        await sync.tokenChanged(Self.newToken)
+        await sync.tokenChanged(Self.token)
+        let before = api.calls.count
+        api.fail(with: nil)
+
+        await sync.sync(now: clock.now)
+
+        let sent = api.calls.dropFirst(before)
+        #expect(!sent.contains(.delete(Self.token)))
+        // The new token's upsert may have arrived, so that registration goes.
+        #expect(sent.contains(.delete(Self.newToken)))
+        let state = await sync.state
+        #expect(state.confirmedToken == Self.token)
+        #expect(!state.isPending)
+    }
+
+    /// State saved by an earlier version, with the live token queued for deletion.
+    @Test func liveTokenInSavedStaleTokensIsNotDeleted() async {
+        let on = AlertSyncState.Desired.enabled(zone: "OUJ", threshold: .high)
+        let state = AlertSyncState(desired: on, confirmed: on, confirmedToken: Self.token, confirmedAt: clock.now,
+                                   token: Self.token, zone: "OUJ", staleTokens: [Self.token], hasEverEnabled: true)
+        let sync = AlertSync(api: api, store: InMemoryAlertSyncStore(state), now: { [clock] in clock.now })
+
+        await sync.sync(now: clock.now)
+
+        #expect(api.calls.isEmpty)
+        #expect(await !sync.state.isPending)
+    }
+
+    // MARK: Lost answers
+
+    /// The service stored the turn-on but its answer never arrived: turning off must still delete.
+    @Test func turningOffAfterALostTurnOnDeletes() async {
+        let sync = await enabledSync()
+        await sync.setDesired(.disabled)
+        api.fail(with: .unreachable)
+        await sync.setDesired(.enabled(zone: "OUJ", threshold: .high))
+        api.fail(with: nil)
+
+        await sync.setDesired(.disabled)
+
+        #expect(api.calls.last == .delete(Self.token))
+        #expect(await !sync.state.isPending)
+    }
+
+    /// The service stored the change but its answer never arrived: changing back must be sent.
+    @Test func revertingALostChangeIsSent() async {
+        let sync = await enabledSync()
+        api.fail(with: .unreachable)
+        await sync.setDesired(.enabled(zone: "OUJ", threshold: .moderate))
+        api.fail(with: nil)
+
+        await sync.setDesired(.enabled(zone: "OUJ", threshold: .high))
+
+        #expect(api.calls.last == .upsert(RegistrationUpsert(token: Self.token, zone: "OUJ", threshold: .high)))
+        #expect(await !sync.state.isPending)
+    }
+
+    /// The service deleted the registration but its answer never arrived: turning on must register again.
+    @Test func turningOnAfterALostTurnOffRegisters() async {
+        let sync = await enabledSync()
+        api.fail(with: .unreachable)
+        await sync.setDesired(.disabled)
+        api.fail(with: nil)
+
+        await sync.setDesired(.enabled(zone: "OUJ", threshold: .high))
+
+        #expect(api.calls.last == .upsert(RegistrationUpsert(token: Self.token, zone: "OUJ", threshold: .high)))
+        #expect(await !sync.state.isPending)
+    }
+
+    /// The new token's upsert was stored but its answer never arrived: turning off deletes both.
+    @Test func turningOffAfterALostTokenChangeDeletesBothTokens() async {
+        let sync = await enabledSync()
+        api.fail(with: .unreachable)
+        await sync.tokenChanged(Self.newToken)
+        let before = api.calls.count
+        api.fail(with: nil)
+
+        await sync.setDesired(.disabled)
+
+        let sent = api.calls.dropFirst(before)
+        #expect(sent.contains(.delete(Self.newToken)))
+        #expect(sent.contains(.delete(Self.token)))
+        #expect(await !sync.state.isPending)
+    }
+
     // MARK: Retries
 
     @Test func unreachableKeepsChangePendingAndRetriesOnNextSync() async {

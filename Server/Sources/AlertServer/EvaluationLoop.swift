@@ -24,8 +24,9 @@ public actor EvaluationLoop: Service {
         case success(alerts: Int)
         /// Magnetometer data could not be fetched; the heartbeat's grace period covers it.
         case fmiUnavailable
-        /// A configuration error stopped sending. A rejected provider token is retried next
-        /// cycle (state not saved); bad device tokens are not (state saved).
+        /// A configuration error stopped sending. When APNs rejected the provider token before
+        /// anything was delivered, the alerts are retried next cycle (state not saved); otherwise
+        /// they are not (state saved).
         case dispatchFailed
         /// Reading or writing the database failed.
         case storageFailed
@@ -91,8 +92,9 @@ public actor EvaluationLoop: Service {
                 }
             }
             if let failure = report.failure {
-                // A config error needs a redeploy anyway; fake tokens must not cause resends every cycle.
-                if failure == .badDeviceTokens { try await saveStates() }
+                // A config error needs a redeploy anyway; fake tokens must not cause resends every
+                // cycle, and nobody who already got the alert may get it again.
+                if failure == .badDeviceTokens || report.sent > 0 { try await saveStates() }
                 logger.error("Sending stopped by a configuration error", metadata: ["failure": "\(failure)"])
                 await heartbeat.ping(success: false)
                 return .dispatchFailed

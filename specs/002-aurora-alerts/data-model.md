@@ -96,7 +96,7 @@ What the device wants versus what the service has confirmed; drives retries (FR-
 | Field | Type | Notes |
 |---|---|---|
 | `desired` | `enabled(zone, threshold)` or `disabled` | What the user set. |
-| `confirmed` | same, or `nil` | Last state the service acknowledged. |
+| `confirmed` | same, or `nil` | Last state the service acknowledged; `nil` from the moment a change is sent until its answer arrives, because the service may have stored a change whose answer was lost. |
 | `confirmedAt` | `Date?` | For the once-a-day re-confirmation (FR-014). |
 | `token` | `String?` | Latest APNs token; a changed token is a new registration and the old one is deleted. |
 

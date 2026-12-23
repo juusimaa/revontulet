@@ -14,6 +14,8 @@ For each zone (station code `Z`, representative position `P` = station position)
    with one (spec edge case "station outage"). No valid R anywhere → no condition, no alert.
 2. **Darkness**: `SolarPosition.darkness(P, now)`.
 3. **Clouds**: `CloudSelector.select(for: P, observations)` (nearest within 100 km, else unknown).
+   When a cloud request fails, the observations fetched last are used for up to 30 minutes and are
+   unknown after that, so one failed request cannot send an alert under an overcast sky.
 4. **Chance**: `ChanceCalculator.chance(activity, darkness, clouds)` and its `reason`, exactly as
    in [001 chance-rules.md](../../001-aurora-main-screen/contracts/chance-rules.md).
 

@@ -10,6 +10,10 @@ public actor ZoneEvaluator {
     /// fetches, instead of reusing data from the previous cycle.
     static let fetchSlack: TimeInterval = 30
 
+    /// How long the last cloud data stands in for failed fetches. Unknown clouds can alert under an
+    /// overcast sky, so one failed request must not cause them.
+    static let cloudsKeptFor: TimeInterval = 30 * 60
+
     private let client: FMIClient
     private let stations: [Station]
     private var magnetometer: (fetchedAt: Date, samples: [MagnetometerSample])?
@@ -25,8 +29,8 @@ public actor ZoneEvaluator {
     }
 
     /// One condition per zone whose activity can be computed. Throws
-    /// `AuroraServiceError.offline` when magnetometer data cannot be fetched; a failed cloud
-    /// fetch gives unknown clouds and is retried on the next evaluation.
+    /// `AuroraServiceError.offline` when magnetometer data cannot be fetched. A failed cloud fetch
+    /// is retried on the next evaluation; clouds are unknown once the last ones are over 30 minutes old.
     public func evaluate(at date: Date) async throws -> [ZoneCondition] {
         let magnetometerDue = magnetometer.map {
             date.timeIntervalSince($0.fetchedAt) >= AuroraService.magnetometerInterval - Self.fetchSlack
@@ -45,7 +49,11 @@ public actor ZoneEvaluator {
             }
         }
         if cloudsDue {
-            clouds = await cloudsFetch.map { (date, $0) }
+            if let fetched = await cloudsFetch {
+                clouds = (date, fetched)
+            } else if let last = clouds, date.timeIntervalSince(last.fetchedAt) > Self.cloudsKeptFor {
+                clouds = nil
+            }
         }
 
         let readings = AuroraService.readings(stations: stations, samples: magnetometer?.samples ?? [], now: date)
