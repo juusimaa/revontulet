@@ -1,5 +1,5 @@
-// Renders the App Store creative assets from one artwork, the app icon's aurora curtain above a spruce
-// horizon:
+// Renders the App Store creative assets from one artwork, an aurora curtain above a spruce horizon
+// (the app icon is a separate, flat design; see render-app-icon.swift):
 // - store-header.png (21:9, 3840 × 1646): the product page header, with the app name in the centre.
 //   The name is the same in every language, so one image serves all localizations.
 // - search-result-{fi,sv,en}.png (3:2, 3840 × 2560): the search results image, with a main screen
@@ -136,7 +136,7 @@ func spruces(_ ctx: CGContext, seed: UInt64, ground: CGFloat, minH: CGFloat, var
     }
 }
 
-/// As in the icon, the curtain's lower edge sweeps up from left to right with one fold, and stays
+/// The curtain's lower edge sweeps up from left to right with one fold, and stays
 /// above the phrase.
 func edge(_ x: CGFloat) -> CGFloat {
     let t = x / W

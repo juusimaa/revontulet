@@ -1,175 +1,76 @@
-// Renders the app icon: an aurora curtain above a black spruce horizon.
+// Renders the app icon: a window with aurora rays and two spruces in front of it, in the flat
+// one-colour style shared with Monthy and Gym Notebook, so the three read as one family.
 // Development tool only. Usage: swift tools/render-app-icon.swift
 // Writes the default, dark and tinted 1024×1024 PNGs into the AppIcon asset.
 import AppKit
-import CoreImage
 
-let S: CGFloat = 1024
 let out = "Revontulet/Resources/Assets.xcassets/AppIcon.appiconset"
-let cs = CGColorSpace(name: CGColorSpace.displayP3)!
-let ci = CIContext(options: [.workingColorSpace: cs])
 
-func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> CGColor {
-    CGColor(colorSpace: cs, components: [r, g, b, a])!
+func rgb(_ hex: Int) -> CGColor {
+    CGColor(srgbRed: CGFloat(hex >> 16 & 0xff) / 255, green: CGFloat(hex >> 8 & 0xff) / 255, blue: CGFloat(hex & 0xff) / 255, alpha: 1)
 }
 
-func canvas(_ draw: (CGContext) -> Void) -> CGImage {
-    let ctx = CGContext(data: nil, width: Int(S), height: Int(S), bitsPerComponent: 8, bytesPerRow: 0,
-                        space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-    draw(ctx)
-    return ctx.makeImage()!
+/// A spruce with three tiers and a trunk; `x` is its centre and `top` its tip.
+func spruce(x: CGFloat, top: CGFloat, height: CGFloat, width: CGFloat) -> CGPath {
+    // The right side from the tip down: half-width as a fraction of `width / 2`, and the height fraction.
+    let outline: [(CGFloat, CGFloat)] = [(0.62, 0.32), (0.34, 0.32), (0.82, 0.60), (0.46, 0.60), (1, 0.88)]
+    let right = outline.map { CGPoint(x: width / 2 * $0.0, y: top + height * $0.1) }
+        + [CGPoint(x: 22, y: top + height * 0.88), CGPoint(x: 22, y: top + height)]
+    let path = CGMutablePath()
+    path.addLines(between: [CGPoint(x: x, y: top)] + right.map { CGPoint(x: x + $0.x, y: $0.y) }
+        + right.reversed().map { CGPoint(x: x - $0.x, y: $0.y) })
+    path.closeSubpath()
+    return path
 }
 
-func blurred(_ image: CGImage, _ radius: Double) -> CGImage {
-    let input = CIImage(cgImage: image).clampedToExtent()
-    let blurredImage = input.applyingGaussianBlur(sigma: radius).cropped(to: CGRect(x: 0, y: 0, width: S, height: S))
-    return ci.createCGImage(blurredImage, from: CGRect(x: 0, y: 0, width: S, height: S), format: .RGBA8, colorSpace: cs)!
-}
-
-func linear(_ ctx: CGContext, _ colors: [CGColor], from: CGPoint, to: CGPoint, locations: [CGFloat]? = nil) {
-    let g = CGGradient(colorsSpace: cs, colors: colors as CFArray, locations: locations)!
-    ctx.drawLinearGradient(g, start: from, end: to, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
-}
-
-func sky(_ ctx: CGContext) {
-    // y is up in CoreGraphics: top of icon is y = S.
-    linear(ctx, [rgb(0.02, 0.04, 0.10), rgb(0.03, 0.09, 0.16), rgb(0.04, 0.14, 0.18)],
-           from: CGPoint(x: 0, y: S), to: CGPoint(x: 0, y: 0))
-}
-
-func stars(_ ctx: CGContext, count: Int, seed: UInt64, maxY: CGFloat = 1, minY: CGFloat = 0.35) {
-    var s = seed
-    func rnd() -> CGFloat { s = s &* 6364136223846793005 &+ 1442695040888963407; return CGFloat((s >> 33) % 10000) / 10000 }
-    for _ in 0..<count {
-        let x = rnd() * S, y = (minY + rnd() * (maxY - minY)) * S, r = 1.5 + rnd() * 3.5
-        ctx.setFillColor(rgb(1, 1, 1, 0.35 + rnd() * 0.5))
-        ctx.fillEllipse(in: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r))
-    }
-}
-
-/// Vertical rays along a curve: each ray fades from bright at its foot to transparent at the top.
-func curtain(_ ctx: CGContext, curve: (CGFloat) -> CGFloat, height: (CGFloat) -> CGFloat,
-             foot: CGColor, top: CGColor, from x0: CGFloat, to x1: CGFloat, step: CGFloat, width: CGFloat) {
-    var x = x0
-    while x <= x1 {
-        let y = curve(x), h = height(x)
-        ctx.saveGState()
-        ctx.clip(to: CGRect(x: x - width / 2, y: y, width: width, height: h))
-        linear(ctx, [foot, top, rgb(0, 0, 0, 0)], from: CGPoint(x: x, y: y), to: CGPoint(x: x, y: y + h),
-               locations: [0, 0.35, 1])
-        ctx.restoreGState()
-        x += step
-    }
-}
-
-func compose(_ layers: [(CGImage, CGBlendMode)]) -> CGImage {
-    canvas { ctx in
-        for (image, mode) in layers {
-            ctx.setBlendMode(mode)
-            ctx.draw(image, in: CGRect(x: 0, y: 0, width: S, height: S))
-        }
-    }
-}
-
-
-func spruces(_ ctx: CGContext, seed: UInt64, ground: CGFloat, minH: CGFloat, varH: CGFloat, color: CGColor) {
-    var s = seed
-    func rnd() -> CGFloat { s = s &* 6364136223846793005 &+ 1442695040888963407; return CGFloat((s >> 33) % 10000) / 10000 }
-    ctx.setFillColor(color)
-    ctx.fill(CGRect(x: 0, y: 0, width: S, height: ground + 4))
-    var x: CGFloat = -30
-    while x < S + 30 {
-        let h = minH + rnd() * varH, w = h * (0.22 + rnd() * 0.06)
-        let tiers = 9
-        var left: [CGPoint] = [], right: [CGPoint] = []
-        for i in 0..<tiers {
-            // From the bottom up: each tier's branch tip sticks out, then the outline steps back in.
-            let t = CGFloat(i) / CGFloat(tiers)
-            let y = ground + h * 0.06 + (h * 0.94) * t
-            let half = w / 2 * (1 - t) * (0.85 + rnd() * 0.3)
-            left += [CGPoint(x: x - half, y: y), CGPoint(x: x - half * 0.35, y: y + h * 0.05)]
-            right += [CGPoint(x: x + half, y: y), CGPoint(x: x + half * 0.35, y: y + h * 0.05)]
-        }
-        let p = CGMutablePath()
-        p.move(to: CGPoint(x: x - 3, y: ground))
-        left.forEach { p.addLine(to: $0) }
-        p.addLine(to: CGPoint(x: x, y: ground + h))
-        right.reversed().forEach { p.addLine(to: $0) }
-        p.addLine(to: CGPoint(x: x + 3, y: ground))
-        p.closeSubpath()
-        ctx.addPath(p)
+func render(_ name: String, ground: Int, object: Int) {
+    // No alpha channel: App Store icons must be opaque.
+    let ctx = CGContext(data: nil, width: 1024, height: 1024, bitsPerComponent: 8, bytesPerRow: 0,
+                        space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                        bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+    // y runs down from the top, as in the design.
+    ctx.translateBy(x: 0, y: 1024)
+    ctx.scaleBy(x: 1, y: -1)
+    func fill(_ color: Int, _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ r: CGFloat = 0) {
+        ctx.setFillColor(rgb(color))
+        ctx.addPath(CGPath(roundedRect: CGRect(x: x, y: y, width: w, height: h), cornerWidth: r, cornerHeight: r, transform: nil))
         ctx.fillPath()
-        x += w * (0.45 + rnd() * 0.5)
     }
-}
-
-func auroraIcon() -> CGImage {
-    let base = canvas { sky($0); stars($0, count: 44, seed: 11, minY: 0.2) }
-    // The curtain's lower edge sweeps up from the left treeline towards the upper right.
-    let edge: (CGFloat) -> CGFloat = { x in
-        let t = x / S
-        return 250 + 420 * t + 60 * sin(t * .pi * 2.2)
+    fill(ground, 0, 0, 1024, 1024)
+    // The window frame.
+    fill(object, 152, 132, 720, 672, 96)
+    fill(ground, 236, 216, 552, 504, 12)
+    // The aurora: rays with round tops, whose feet follow one wave (left, control and right y).
+    let rays: [(x: CGFloat, width: CGFloat, top: CGFloat, left: CGFloat, control: CGFloat, right: CGFloat)] = [
+        (280, 74, 312, 500, 477, 461), (378, 73, 248, 454, 445, 453), (475, 74, 314, 460, 473, 489),
+        (573, 73, 372, 498, 511, 508), (670, 74, 301, 504, 495, 472),
+    ]
+    ctx.setFillColor(rgb(object))
+    for ray in rays {
+        let r = ray.width / 2
+        ctx.move(to: CGPoint(x: ray.x, y: ray.left))
+        ctx.addArc(center: CGPoint(x: ray.x + r, y: ray.top + r), radius: r, startAngle: .pi, endAngle: 0, clockwise: false)
+        ctx.addLine(to: CGPoint(x: ray.x + ray.width, y: ray.right))
+        ctx.addQuadCurve(to: CGPoint(x: ray.x, y: ray.left), control: CGPoint(x: ray.x + r, y: ray.control))
+        ctx.fillPath()
     }
-    let rays = canvas { ctx in
-        var x: CGFloat = -40
-        var seed: UInt64 = 21
-        while x <= S + 40 {
-            seed = seed &* 6364136223846793005 &+ 1442695040888963407
-            let r = CGFloat((seed >> 33) % 10000) / 10000
-            let t = x / S
-            // Rays of uneven brightness, brighter in slow waves along the curtain, like real folds.
-            let bright = min(1, 0.45 + 0.4 * r + 0.25 * sin(t * 13))
-            let foot = rgb(0.24 * (1 - t) + 0.30 * t, 0.96 * (1 - t) + 0.85 * t, 0.62 * (1 - t) + 0.82 * t, bright)
-            let crest = rgb(0.16 + 0.5 * t, 0.70, 0.78 + 0.1 * t, 0.45 * bright)
-            curtain(ctx, curve: edge, height: { _ in 260 + 140 * r + 50 * sin(t * 9) },
-                    foot: foot, top: crest, from: x, to: x, step: 1, width: 4 + 6 * r)
-            x += 4 + 4 * r
+    // The spruces over the frame's lower right edge, with a gap of ground around both.
+    let spruces = [spruce(x: 556, top: 560, height: 340, width: 210), spruce(x: 722, top: 640, height: 260, width: 170)]
+    ctx.setLineJoin(.round)
+    for (color, line) in [(ground, 60), (object, 12)] as [(Int, CGFloat)] {
+        ctx.setFillColor(rgb(color))
+        ctx.setStrokeColor(rgb(color))
+        ctx.setLineWidth(line)
+        for tree in spruces {
+            ctx.addPath(tree)
+            ctx.drawPath(using: .fillStroke)
         }
     }
-    // Light from the curtain's lower edge spills a little way down, so the sky below stays sky.
-    let spill = canvas { ctx in
-        var x: CGFloat = -40
-        while x <= S + 40 {
-            let y = edge(x)
-            ctx.saveGState()
-            ctx.clip(to: CGRect(x: x - 3, y: y - 120, width: 6, height: 120))
-            linear(ctx, [rgb(0.24, 0.96, 0.70, 0.35), rgb(0.16, 0.80, 0.78, 0)],
-                   from: CGPoint(x: x, y: y), to: CGPoint(x: x, y: y - 120))
-            ctx.restoreGState()
-            x += 5
-        }
-    }
-    let violet = canvas { ctx in
-        curtain(ctx, curve: { edge($0) + 230 }, height: { _ in 200 },
-                foot: rgb(0.70, 0.40, 0.95, 0.35), top: rgb(0.85, 0.30, 0.75, 0), from: 380, to: S + 40, step: 6, width: 7)
-    }
-    let trees = canvas { ctx in
-        spruces(ctx, seed: 5, ground: 70, minH: 120, varH: 110, color: rgb(0.03, 0.06, 0.09))
-        spruces(ctx, seed: 3, ground: 0, minH: 150, varH: 170, color: rgb(0.005, 0.012, 0.025))
-    }
-    return compose([(base, .normal), (blurred(violet, 30), .screen), (blurred(spill, 18), .screen), (blurred(rays, 22), .screen),
-                    (blurred(rays, 3), .screen), (blurred(rays, 3), .screen), (trees, .normal)])
-}
 
-/// Writes an opaque PNG; App Store icons must not have an alpha channel.
-func save(_ image: CGImage, _ name: String) {
-    let ctx = CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0,
-                        space: cs, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
-    ctx.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
     let rep = NSBitmapImageRep(cgImage: ctx.makeImage()!)
     try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: "\(out)/\(name).png"))
 }
 
-/// Grayscale for the tinted home screen; the system colours it, so light areas carry the shape.
-func tinted(_ image: CGImage) -> CGImage {
-    let mono = CIImage(cgImage: image).applyingFilter("CIColorControls", parameters: [
-        kCIInputSaturationKey: 0, kCIInputContrastKey: 1.35, kCIInputBrightnessKey: -0.02,
-    ])
-    return ci.createCGImage(mono, from: CGRect(x: 0, y: 0, width: S, height: S), format: .RGBA8, colorSpace: cs)!
-}
-
-let icon = auroraIcon()
-save(icon, "AppIcon")
-// The artwork is already a night sky, so dark mode uses it as is.
-save(icon, "AppIcon-Dark")
-save(tinted(icon), "AppIcon-Tinted")
+render("AppIcon", ground: 0x0b8465, object: 0xf2f2f2)
+render("AppIcon-Dark", ground: 0x161616, object: 0x22b88f)
+render("AppIcon-Tinted", ground: 0x000000, object: 0xf2f2f2)

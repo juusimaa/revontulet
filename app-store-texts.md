@@ -1,37 +1,22 @@
-# Revontulet 5.1.1: App Store texts
+# Revontulet 5.1.2: App Store texts
 
 (Limits: What's New 4000 chars, Description 4000 chars, Keywords 100 chars, Promotional Text 170 chars.)
 
 Screenshots (iPhone 17 Pro, 1206x2622, in app-store-header/screenshots/5.0, ignored by git; unchanged since 5.0):
 1 main, 2 widgets, 3 map, 4 forecast, 5 details, 6 alerts; for fi, sv and en.
 
-What's New is for 5.1.1. The description and promotional text have plainer wording than in 5.0 but say the same things; the keywords are unchanged.
+What's New is for 5.1.2. The description, promotional text and keywords are unchanged since 5.1.1.
 
 ## WHAT'S NEW IN THIS VERSION
 
 ### Finnish (fi)
-Korjaukset:
-- Widgetit päivittävät nyt tiedon iän ajan kuluessa.
-- Widgetit eivät enää näytä vanhaa paikkaa, kun vaihdat valitusta kunnasta nykyiseen sijaintiin.
-- Vanhentunutta ennakkovaroitusta tai viime yön ennustetta ei enää näytetä ajantasaisena.
-- Magnetometrin lyhyt mittausvirhe ei enää näy korkeana aktiivisuutena.
-- Hälytysasetukset pysyvät oikeina, vaikka yhteys katkeaisi kesken muutoksen.
+Sovelluksella on uusi kuvake, myös tummana ja sävytettynä.
 
 ### Swedish (sv)
-Rättningar:
-- Uppgifternas ålder i widgetarna uppdateras nu medan tiden går.
-- Widgetarna visar inte längre den gamla platsen när du byter från en vald kommun till din nuvarande plats.
-- En gammal förvarning eller förra nattens prognos visas inte längre som aktuell.
-- Ett kort mätfel i en magnetometer visas inte längre som hög aktivitet.
-- Aviseringsinställningarna förblir rätt även om anslutningen bryts medan du ändrar dem.
+Appen har en ny symbol, även i mörk och tonad version.
 
 ### English (en)
-Fixes:
-- Widgets now update the age of their data as time passes.
-- Widgets no longer show the old place after you switch from a chosen municipality to your current location.
-- An outdated early warning or last night's forecast is no longer shown as current.
-- A brief magnetometer fault no longer shows up as high activity.
-- Alert settings stay correct even if the connection drops while you change them.
+The app has a new icon, with dark and tinted versions.
 
 
 ## DESCRIPTION  (limit 4000 chars)
