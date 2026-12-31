@@ -1,4 +1,5 @@
 import AuroraCore
+import StoreKit
 import SwiftUI
 
 /// "Should I go outside and look?" at a glance (contracts/main-screen-states.md).
@@ -22,6 +23,7 @@ struct MainScreenView: View {
 
     @Environment(\.colorScheme) private var systemColorScheme
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.requestReview) private var requestReview
 
     var body: some View {
         NavigationStack {
@@ -88,7 +90,19 @@ struct MainScreenView: View {
         .environment(\.colorScheme, .dark)
         // Cached result first, then refreshes every 5 minutes; cancelled when the app leaves the foreground.
         .task(id: scenePhase) {
-            if scenePhase == .active { await model.runWhileActive() }
+            if scenePhase == .active {
+                ReviewPrompt().recordUse()
+                await model.runWhileActive()
+            }
+        }
+        .task(id: canAskForReview) {
+            guard canAskForReview, !ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-uiTest") })
+            else { return }
+            try? await Task.sleep(for: .seconds(4))
+            let prompt = ReviewPrompt()
+            guard !Task.isCancelled, !isShowingSheet, prompt.isDue else { return }
+            requestReview()
+            prompt.markAsked()
         }
         .sensoryFeedback(.warning, trigger: model.isOffline) { _, offline in offline }
         .sensoryFeedback(.selection, trigger: model.selection)
@@ -111,6 +125,19 @@ struct MainScreenView: View {
                 Task { await model.choose(selection) }
             }
         }
+    }
+
+    /// A fresh result is on screen, and it does not send the user outside right now.
+    private var canAskForReview: Bool {
+        guard scenePhase == .active, !model.isRefreshing, case .result(let result, _) = model.state
+        else { return false }
+        return result.chance.level != .high && model.freshness(of: result, at: model.now()) == .current
+    }
+
+    /// Asks UIKit, because the forecast details sheet is opened deeper in the view tree.
+    private var isShowingSheet: Bool {
+        let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene
+        return scene?.keyWindow?.rootViewController?.presentedViewController != nil
     }
 
     private var chooseMunicipalityButton: some View {

@@ -1,6 +1,6 @@
 # Revontulet Privacy Policy
 
-*Last updated: 11 November 2026*
+*Last updated: 31 December 2026*
 
 Revontulet does not collect or share personal data. The only exception is the optional aurora
 alerts: if you turn them on, a minimum of data is stored on the developer's alert service so it
@@ -106,6 +106,8 @@ The data is not shared with anyone.
 - **Your place choice**: whether you use your current location or a municipality you picked.
 - **Your alert settings**, if you have used aurora alerts: whether they are on, the alert level,
   the alert area and the notification address.
+- **Review reminder**: how many days you have used the app, the last such day, and the app version
+  that last asked for a review.
 
 Deleting the app removes all of these.
 
