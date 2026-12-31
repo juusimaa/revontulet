@@ -1,22 +1,22 @@
-# Revontulet 5.1.2: App Store texts
+# Revontulet 5.2: App Store texts
 
 (Limits: What's New 4000 chars, Description 4000 chars, Keywords 100 chars, Promotional Text 170 chars.)
 
 Screenshots (iPhone 17 Pro, 1206x2622, in app-store-header/screenshots/5.0, ignored by git; unchanged since 5.0):
 1 main, 2 widgets, 3 map, 4 forecast, 5 details, 6 alerts; for fi, sv and en.
 
-What's New is for 5.1.2. The description, promotional text and keywords are unchanged since 5.1.1.
+What's New is for 5.2. The description, promotional text and keywords are unchanged since 5.1.1.
 
 ## WHAT'S NEW IN THIS VERSION
 
 ### Finnish (fi)
-Sovelluksella on uusi kuvake, myös tummana ja sävytettynä.
+Sovellus voi nyt pyytää sinulta arviota, kun olet käyttänyt sitä jonkin aikaa.
 
 ### Swedish (sv)
-Appen har en ny symbol, även i mörk och tonad version.
+Appen kan nu be dig om ett betyg när du har använt den ett tag.
 
 ### English (en)
-The app has a new icon, with dark and tinted versions.
+The app may now ask you for a rating after you have used it for a while.
 
 
 ## DESCRIPTION  (limit 4000 chars)
