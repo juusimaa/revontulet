@@ -7,12 +7,15 @@ import SwiftUI
 struct StationMapPage: View {
     let readings: [StationReading]?
     let status: MainScreenModel.StationMapStatus
+    /// The dots sit over the bottom of the page, so it leaves room for them.
+    let showsPageDots: Bool
+    @Binding var selectedID: Station.ID?
     /// The warning shows when the readings are not being refreshed.
     private var isNotUpdating: Bool { status == .offline || status == .noData }
     /// When the newest valid reading was taken; derived once per input change.
     private var latestMeasurement: Date? { readings?.lazy.filter { $0.r != nil }.map(\.measuredAt).max() }
 
-    @State private var selectedID: Station.ID?
+    private var bottomPadding: CGFloat { showsPageDots ? 44 : 24 }
 
     /// Below this the stations crowd together and their labels overlap.
     private static let minimumMapHeight: CGFloat = 380
@@ -38,8 +41,9 @@ struct StationMapPage: View {
                         .frame(maxWidth: .infinity)
                     Spacer()
                 }
+                .pageContentWidth()
                 .padding(.horizontal, 24)
-                .padding(.bottom, 44)
+                .padding(.bottom, bottomPadding)
             }
         }
         .animation(.smooth(duration: 0.2), value: selectedID)
@@ -64,9 +68,9 @@ struct StationMapPage: View {
                     .transition(.opacity)
             }
         }
+        .pageContentWidth()
         .padding(.horizontal, 24)
-        // Room for the page dots.
-        .padding(.bottom, 44)
+        .padding(.bottom, bottomPadding)
     }
 
     /// Nothing to draw yet: a spinner while loading, otherwise a calm explanation.
@@ -508,31 +512,32 @@ private func previewReadings(measuredAt: Date = .now) -> [StationReading] {
 }
 
 #Preview("Current") {
-    StationMapPage(readings: previewReadings(), status: .current)
+    StationMapPage(readings: previewReadings(), status: .current, showsPageDots: true, selectedID: .constant(nil))
         .background { SkyBackground(level: .high) }
         .environment(\.colorScheme, .dark)
 }
 
 #Preview("Offline, old readings") {
-    StationMapPage(readings: previewReadings(measuredAt: .now.addingTimeInterval(-3 * 86_400)), status: .offline)
+    StationMapPage(readings: previewReadings(measuredAt: .now.addingTimeInterval(-3 * 86_400)), status: .offline,
+                   showsPageDots: true, selectedID: .constant(nil))
         .background { SkyBackground(level: .high) }
         .environment(\.colorScheme, .dark)
 }
 
 #Preview("Loading") {
-    StationMapPage(readings: nil, status: .loading)
+    StationMapPage(readings: nil, status: .loading, showsPageDots: true, selectedID: .constant(nil))
         .background { SkyBackground(level: .high) }
         .environment(\.colorScheme, .dark)
 }
 
 #Preview("Offline, no readings") {
-    StationMapPage(readings: nil, status: .offline)
+    StationMapPage(readings: nil, status: .offline, showsPageDots: true, selectedID: .constant(nil))
         .background { SkyBackground(level: .high) }
         .environment(\.colorScheme, .dark)
 }
 
 #Preview("No data") {
-    StationMapPage(readings: nil, status: .noData)
+    StationMapPage(readings: nil, status: .noData, showsPageDots: true, selectedID: .constant(nil))
         .background { SkyBackground(level: .high) }
         .environment(\.colorScheme, .dark)
 }

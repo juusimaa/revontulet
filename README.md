@@ -48,8 +48,9 @@ screenshot is synthetic.</sub></p>
 > See
 > [specs/001-aurora-main-screen](specs/001-aurora-main-screen/),
 > [specs/002-aurora-alerts](specs/002-aurora-alerts/),
-> [specs/003-aurora-outlook](specs/003-aurora-outlook/) and
-> [specs/004-ios-widgets](specs/004-ios-widgets/).
+> [specs/003-aurora-outlook](specs/003-aurora-outlook/),
+> [specs/004-ios-widgets](specs/004-ios-widgets/) and
+> [specs/005-ipad-support](specs/005-ipad-support/) (in progress).
 
 ## Principles
 

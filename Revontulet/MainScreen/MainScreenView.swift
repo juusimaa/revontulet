@@ -12,6 +12,10 @@ struct MainScreenView: View {
     /// The status bar and toolbar height above the pages, and the home indicator height below
     /// them; the pages lay out within these while drawing under them.
     @State private var insets = EdgeInsets()
+    /// The window's width, which decides between swiping and side by side.
+    @State private var width: CGFloat = 0
+    /// Kept here so the tapped station survives a change of layout.
+    @State private var selectedStationID: Station.ID?
     /// The chance for one place, or the map of Finland; remembered across launches (issue #2).
     @AppStorage(Self.pageKey) private var page = Page.chance
     static let pageKey = "mainScreenPage"
@@ -24,30 +28,24 @@ struct MainScreenView: View {
     @Environment(\.colorScheme) private var systemColorScheme
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.requestReview) private var requestReview
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var layout: MainScreenLayout {
+        MainScreenLayout(width: width, isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
+    }
 
     var body: some View {
         NavigationStack {
-            TabView(selection: $page) {
-                content
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .safeAreaPadding(.top, insets.top)
-                    .safeAreaPadding(.bottom, insets.bottom)
-                    .tag(Page.chance)
-                StationMapPage(readings: model.stationReadings, status: model.stationMapStatus)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .safeAreaPadding(.top, insets.top)
-                    .safeAreaPadding(.bottom, insets.bottom)
-                    .tag(Page.map)
-                    .accessibilityIdentifier("stationMapPage")
+            Group {
+                pages
             }
-            // The system dots would sit on the home indicator once the pager reaches under it.
-            .tabViewStyle(.page(indexDisplayMode: .never))
             // The pages reach under the toolbar and the home indicator, so content scrolls under
             // the floating buttons and off the bottom edge instead of being cut at the safe area,
             // and fades out under the buttons (issue #11). The fade sits here, not on the pages:
             // inside the pager they see no safe area, so they get it back as padding.
             .ignoresSafeArea(.container)
             .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .mask {
                 // Clear under the status bar, fading in over the toolbar.
                 GeometryReader { proxy in
@@ -62,8 +60,10 @@ struct MainScreenView: View {
                 }
             }
             .overlay(alignment: .bottom) {
-                PageDots(page: $page)
-                    .padding(.bottom, 12)
+                if layout == .pages {
+                    PageDots(page: $page)
+                        .padding(.bottom, 12)
+                }
             }
             .background { SkyBackground(level: level, animated: skyIsVisible).environment(\.colorScheme, systemColorScheme) }
             .toolbar {
@@ -127,6 +127,42 @@ struct MainScreenView: View {
         }
     }
 
+    /// The chance and the map: one at a time with a swipe between them, or both in a wide window.
+    @ViewBuilder
+    private var pages: some View {
+        switch layout {
+        case .pages:
+            TabView(selection: $page) {
+                chancePage.tag(Page.chance)
+                mapPage.tag(Page.map)
+            }
+            // The system dots would sit on the home indicator once the pager reaches under it.
+            .tabViewStyle(.page(indexDisplayMode: .never))
+        case .sideBySide:
+            HStack(spacing: 0) {
+                // Each half is a group, so VoiceOver reads one to the end before the other.
+                chancePage.accessibilityElement(children: .contain)
+                mapPage.accessibilityElement(children: .contain)
+            }
+        }
+    }
+
+    private var chancePage: some View {
+        content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .safeAreaPadding(.top, insets.top)
+            .safeAreaPadding(.bottom, insets.bottom)
+    }
+
+    private var mapPage: some View {
+        StationMapPage(readings: model.stationReadings, status: model.stationMapStatus,
+                       showsPageDots: layout == .pages, selectedID: $selectedStationID)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .safeAreaPadding(.top, insets.top)
+            .safeAreaPadding(.bottom, insets.bottom)
+            .accessibilityIdentifier("stationMapPage")
+    }
+
     /// A fresh result is on screen, and it does not send the user outside right now.
     private var canAskForReview: Bool {
         guard scenePhase == .active, !model.isRefreshing, case .result(let result, _) = model.state
@@ -155,8 +191,10 @@ struct MainScreenView: View {
         }
     }
 
-    /// The sky is hidden by the opaque map page and by the full-height sheets, so it stands still then.
-    private var skyIsVisible: Bool { page == .chance && !isShowingAlerts && !isChoosingPlace }
+    /// The sky stands still behind the map when it has the whole window, and behind the sheets.
+    private var skyIsVisible: Bool {
+        (page == .chance || layout == .sideBySide) && !isShowingAlerts && !isChoosingPlace
+    }
 
     private var level: ChanceLevel? {
         if case .result(let result, _) = model.state { result.chance.level } else { nil }
@@ -313,6 +351,7 @@ private struct ResultView: View {
                 .animation(.bouncy, value: freshness)
                 .animation(.bouncy, value: model.outlook)
             }
+            .pageContentWidth()
             .padding(.horizontal, 24)
             .padding(.bottom, 32)
         }
@@ -323,6 +362,15 @@ private struct ResultView: View {
         .refreshable { await model.userRefresh() }
         // Only refreshes the user asked for; the 5-minute background refresh stays silent.
         .sensoryFeedback(.success, trigger: model.userRefreshesCompleted)
+    }
+}
+
+extension View {
+    /// Fills a page up to a readable width and centres there, so wide windows get margins instead
+    /// of stretched cards.
+    func pageContentWidth() -> some View {
+        frame(maxWidth: MainScreenLayout.maximumContentWidth, alignment: .leading)
+            .frame(maxWidth: .infinity)
     }
 }
 
