@@ -54,7 +54,7 @@ payload identifies the user; the station name is the only argument.
 
 Titles: `alert.title.high` ("High chance of aurora"), `alert.title.moderate` ("Moderate chance of
 aurora"). Test: `alert.title.test` ("Test alert"), `alert.body.test` ("Aurora alerts are working on
-this iPhone."). Final wording is done with the UI work; the keys are binding.
+this device."). Final wording is done with the UI work; the keys are binding.
 
 Every key in `AlertMessage.allKeys` MUST exist in fi, sv and en in `Localizable.xcstrings`; a unit
 test in the app target checks this, and the quickstart includes a device check because iOS's use

@@ -2,7 +2,7 @@ import AuroraCore
 import SwiftUI
 
 /// Aurora alert settings, a sheet from the main screen (contracts/alert-settings-states.md).
-/// The same night sky as the main screen; glass only on the actions.
+/// The main screen's night sky without the aurora; glass only on the actions.
 struct AlertSettingsView: View {
     @Bindable var model: AlertSettingsModel
     /// Opens the place picker for the "No zone yet" state.
@@ -27,7 +27,7 @@ struct AlertSettingsView: View {
                 .animation(reduceMotion ? nil : .bouncy, value: model.testStatus)
             }
             .scrollBounceBehavior(.basedOnSize)
-            .background { SkyBackground(level: model.isOn ? .moderate : nil).environment(\.colorScheme, systemColorScheme) }
+            .background { SkyBackground(showsAurora: false).environment(\.colorScheme, systemColorScheme) }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
@@ -443,7 +443,7 @@ private struct WhatIsSentCard: View {
                 .tracking(1.2)
                 .foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 12) {
-                Label("An anonymous notification address for this iPhone", systemImage: "iphone.radiowaves.left.and.right")
+                Label("An anonymous notification address for this device", systemImage: "iphone.radiowaves.left.and.right")
                 Label("Your area, not your exact location", systemImage: "scope")
                 Label("The level you chose", systemImage: "slider.horizontal.3")
             }

@@ -7,8 +7,6 @@ struct AuroraCurtains: View {
     var magenta: Bool
     var phase: Double
     var framing: Framing = .screen
-    /// Where the curtains have faded out, as a fraction of the width; infinite for the full width.
-    var reach = Double.infinity
 
     /// Where the curtains hang and how tall their rays are, so one drawing fits both a full screen and a widget.
     struct Framing: Sendable {
@@ -50,7 +48,6 @@ struct AuroraCurtains: View {
                 var x = -20.0
                 while x < w + 20 {
                     let u = x / w
-                    context.opacity = min(1, max(0, (reach - u) / 0.15))
                     let offset = Double(index)
                     let angle: Double = u * 2 * Double.pi / curtain.wavelength + phase * curtain.speed + offset * 1.7
                     let wave = sin(angle)

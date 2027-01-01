@@ -9,6 +9,9 @@
 //   and not in the asset catalog (the launch screen drew a catalog image as solid black on a device):
 //     cp <output directory>/launch-background.png Revontulet/Resources/launch-background@3x.png
 //     sips -z 1864 860 <output directory>/launch-background.png --out Revontulet/Resources/launch-background@2x.png
+// - launch-background-ipad.png (square, 2752 × 2752, sRGB): the same for iPad, cropped by either
+//   orientation:
+//     cp <output directory>/launch-background-ipad.png Revontulet/Resources/launch-background@2x~ipad.png
 // Each format also gets a text-free variant. All are opaque PNGs in Display P3, except the launch
 // image, which is sRGB.
 // Development tool only. Usage: swift tools/render-store-header.swift [output directory]
@@ -301,3 +304,6 @@ let launch = artwork()
 let srgb = CGColorSpace(name: CGColorSpace.sRGB)!
 save(launch, "launch-background-textless", space: srgb)
 save(withTitle(launch, title, width: W * 0.74, at: 0.5), "launch-background", space: srgb)
+
+(W, H) = (2752, 2752)
+save(withTitle(artwork(), title, width: W * 0.30, at: 0.5), "launch-background-ipad", space: srgb)

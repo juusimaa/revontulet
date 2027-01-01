@@ -75,7 +75,7 @@ struct MainScreenView: View {
                         .padding(.bottom, 12)
                 }
             }
-            .background { SkyBackground(level: level, animated: skyIsVisible, leavesRoomForMap: layout == .sideBySide).environment(\.colorScheme, systemColorScheme) }
+            .background { SkyBackground(level: level, animated: skyIsVisible).environment(\.colorScheme, systemColorScheme) }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Change place", systemImage: "mappin.and.ellipse") { isChoosingPlace = true }

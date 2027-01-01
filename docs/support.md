@@ -9,7 +9,7 @@
 ### Contact
 
 Email **[support@revontuletapp.com](mailto:support@revontuletapp.com)**. You can write in
-English, Finnish or Swedish. If something doesn't work, include your iPhone model, iOS version
+English, Finnish or Swedish. If something doesn't work, include your iPhone or iPad model, iOS or iPadOS version
 and, if you know it, the app version, and roughly when it happened.
 
 If you have a GitHub account, you can also open an issue at
@@ -35,7 +35,7 @@ access, and the alert area updates.
 
 **The app doesn't know where I am.**
 Allow location access in Settings › Privacy & Security › Location Services, or tap
-**Choose municipality** and pick one by hand. Your location never leaves your iPhone.
+**Choose municipality** and pick one by hand. Your location never leaves your device.
 
 **What do the levels mean?**
 The chance to see the aurora is None, Low, Moderate or High. It combines geomagnetic activity
@@ -53,7 +53,7 @@ See the [privacy policy](privacy).
 ### Yhteystiedot
 
 Sähköposti **[support@revontuletapp.com](mailto:support@revontuletapp.com)**. Voit kirjoittaa
-suomeksi, ruotsiksi tai englanniksi. Jos jokin ei toimi, kerro iPhonen malli, iOS-versio,
+suomeksi, ruotsiksi tai englanniksi. Jos jokin ei toimi, kerro iPhonen tai iPadin malli, iOS- tai iPadOS-versio,
 sovelluksen versio ja suunnilleen milloin ongelma tapahtui.
 
 ### Usein kysyttyä
@@ -74,7 +74,7 @@ Alue seuraa pääsivun paikkaa. Vaihda paikka pääsivulla tai salli sijainnin k
 
 **Sovellus ei tiedä, missä olen.**
 Salli sijainnin käyttö (Asetukset › Tietosuoja ja suojaus › Sijaintipalvelut) tai napauta
-**Valitse kunta**. Sijaintisi ei koskaan lähde iPhonesta.
+**Valitse kunta**. Sijaintisi ei koskaan lähde laitteestasi.
 
 <a id="svenska"></a>
 
@@ -83,7 +83,7 @@ Salli sijainnin käyttö (Asetukset › Tietosuoja ja suojaus › Sijaintipalvel
 ### Kontakt
 
 E-post **[support@revontuletapp.com](mailto:support@revontuletapp.com)**. Du kan skriva på
-svenska, finska eller engelska. Om något inte fungerar, ange iPhone-modell, iOS-version,
+svenska, finska eller engelska. Om något inte fungerar, ange iPhone- eller iPad-modell, iOS- eller iPadOS-version,
 appversion och ungefär när det hände.
 
 ### Vanliga frågor
@@ -104,4 +104,4 @@ Området följer platsen på huvudskärmen. Byt plats där eller tillåt platstj
 
 **Appen vet inte var jag är.**
 Tillåt platstjänster (Inställningar › Integritet och säkerhet › Platstjänster) eller tryck på
-**Välj kommun**. Din plats lämnar aldrig din iPhone.
+**Välj kommun**. Din plats lämnar aldrig din enhet.

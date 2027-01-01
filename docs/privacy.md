@@ -1,6 +1,6 @@
 # Revontulet Privacy Policy
 
-*Last updated: 31 December 2026*
+*Last updated: 1 January 2027*
 
 Revontulet does not collect or share personal data. The only exception is the optional aurora
 alerts: if you turn them on, a minimum of data is stored on the developer's alert service so it
@@ -43,7 +43,7 @@ data.
 
 The Home Screen and Lock Screen widgets show the same result as the app. They read the place you
 chose and the last result that the app stored on your device, in storage shared only between the
-app and its widgets on your iPhone. A widget has no location access of its own, never asks for
+app and its widgets on your device. A widget has no location access of its own, never asks for
 location, and never sends your place anywhere.
 
 When the stored result is old, a widget may download fresh data itself, using exactly the same
@@ -60,7 +60,7 @@ on in the app.
 
 **What is stored.** When alerts are on, the alert service stores only:
 
-- the anonymous notification address (push token) that Apple gives the app for this iPhone, and
+- the anonymous notification address (push token) that Apple gives the app for this device, and
   whether it belongs to a development or a production build of the app
 - your alert area: one of ten areas in Finland, each the area around one FMI measurement
   station, worked out on your device from your location or the municipality you chose
@@ -72,7 +72,7 @@ level you chose. Nothing else is done with it.
 
 **What is not stored.** No IP addresses, no position, no device or app details, no language and
 no name or account. The alert service keeps no request logs, and the web server in front of it
-keeps no access logs. Notifications are written in your language on your iPhone, so the service
+keeps no access logs. Notifications are written in your language on your device, so the service
 never needs to know it.
 
 **Where.** On the developer's own alert service, hosted by UpCloud in Helsinki, Finland.

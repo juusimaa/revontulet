@@ -71,7 +71,7 @@ final class AlertSettingsUITests: XCTestCase {
         let app = openSettings()
 
         XCTAssertTrue(app.element("alertsWhatIsSent").exists)
-        XCTAssertTrue(app.staticTexts["An anonymous notification address for this iPhone"].exists)
+        XCTAssertTrue(app.staticTexts["An anonymous notification address for this device"].exists)
         XCTAssertTrue(app.staticTexts["They go to the developer's alert service in Finland."].exists)
         XCTAssertTrue(app.staticTexts["Turning alerts off deletes them."].exists)
         XCTAssertTrue(app.element("privacyPolicyLink").exists)
