@@ -1,22 +1,22 @@
-# Revontulet 5.2: App Store texts
+# Revontulet 5.3: App Store texts
 
 (Limits: What's New 4000 chars, Description 4000 chars, Keywords 100 chars, Promotional Text 170 chars.)
 
 Screenshots (iPhone 17 Pro, 1206x2622, in app-store-header/screenshots/5.0, ignored by git; unchanged since 5.0):
 1 main, 2 widgets, 3 map, 4 forecast, 5 details, 6 alerts; for fi, sv and en.
 
-What's New is for 5.2. The description, promotional text and keywords are unchanged since 5.1.1.
+What's New is for 5.3. The description, promotional text and keywords are unchanged since 5.1.1.
 
 ## WHAT'S NEW IN THIS VERSION
 
 ### Finnish (fi)
-Sovellus voi nyt pyytää sinulta arviota, kun olet käyttänyt sitä jonkin aikaa.
+Revontulikartalla aseman aktiivisuusrajat on nyt merkitty omien viivojensa alle, joten näet helpommin, milloin revontulet ovat mahdollisia tai todennäköisiä.
 
 ### Swedish (sv)
-Appen kan nu be dig om ett betyg när du har använt den ett tag.
+På norrskenskartan står stationens gränsvärden nu under sina egna streck, så att du lättare ser när norrsken är möjligt eller sannolikt.
 
 ### English (en)
-The app may now ask you for a rating after you have used it for a while.
+On the aurora map, a station's thresholds are now labelled right under their marks, so it is easier to see when auroras are possible or probable.
 
 
 ## DESCRIPTION  (limit 4000 chars)
