@@ -443,7 +443,7 @@ private struct WhatIsSentCard: View {
                 .tracking(1.2)
                 .foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 12) {
-                Label("An anonymous notification address for this iPhone", systemImage: "iphone.radiowaves.left.and.right")
+                Label("An anonymous notification address for this device", systemImage: "iphone.radiowaves.left.and.right")
                 Label("Your area, not your exact location", systemImage: "scope")
                 Label("The level you chose", systemImage: "slider.horizontal.3")
             }

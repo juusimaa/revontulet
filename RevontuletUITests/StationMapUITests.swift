@@ -15,12 +15,18 @@ final class StationMapUITests: XCTestCase {
         return app
     }
 
+    /// Only the one-page layout has page dots; in a wide window the map is already on screen.
     @MainActor
-    func testSwipingShowsTheMapAndTheMostActiveStation() {
+    private func openMap(in app: XCUIApplication) {
+        if app.element("pageDots").exists { app.swipeLeft() }
+    }
+
+    @MainActor
+    func testTheMapShowsAStationWithItsThresholds() {
         let app = launch(reset: true)
         XCTAssertTrue(app.element("chanceHeadline").firstMatch.waitForExistence(timeout: 10))
 
-        app.swipeLeft()
+        openMap(in: app)
 
         XCTAssertTrue(app.staticTexts["Auroras in Finland now"].waitForExistence(timeout: 5))
         // The station card reads as one element with the thresholds in words.
@@ -33,7 +39,7 @@ final class StationMapUITests: XCTestCase {
     func testTappingAStationShowsIt() {
         let app = launch(reset: true)
         XCTAssertTrue(app.element("chanceHeadline").firstMatch.waitForExistence(timeout: 10))
-        app.swipeLeft()
+        openMap(in: app)
 
         let pello = app.buttons["Pello"]
         XCTAssertTrue(pello.waitForExistence(timeout: 10))
@@ -48,7 +54,7 @@ final class StationMapUITests: XCTestCase {
     func testMapPagePassesAccessibilityAudit() throws {
         let app = launch(reset: true)
         XCTAssertTrue(app.element("chanceHeadline").firstMatch.waitForExistence(timeout: 10))
-        app.swipeLeft()
+        openMap(in: app)
         XCTAssertTrue(app.buttons["Kevo"].waitForExistence(timeout: 10))
 
         try app.performAccessibilityAudit(for: XCUIAccessibilityAuditType.all.subtracting(.contrast))
@@ -58,7 +64,7 @@ final class StationMapUITests: XCTestCase {
     func testTheMapPageIsRememberedAcrossLaunches() {
         var app = launch(reset: true)
         XCTAssertTrue(app.element("chanceHeadline").firstMatch.waitForExistence(timeout: 10))
-        app.swipeLeft()
+        openMap(in: app)
         XCTAssertTrue(app.staticTexts["Auroras in Finland now"].waitForExistence(timeout: 5))
         app.terminate()
 
