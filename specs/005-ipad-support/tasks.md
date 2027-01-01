@@ -22,4 +22,4 @@
 ## Phase 3: Release
 
 - [ ] T012 Test on a real iPad through TestFlight: alerts, location, widgets and smooth animation
-- [ ] T013 Update the README, privacy policy, support page and App Store texts, and take 13-inch screenshots
+- [x] T013 Update the README, privacy policy, support page and App Store texts, and take 13-inch screenshots

@@ -4,7 +4,7 @@
 
 # Revontulet
 
-Revontulet ("northern lights" in Finnish) is a native iOS app that shows the chance of seeing the
+Revontulet ("northern lights" in Finnish) is a native iPhone and iPad app that shows the chance of seeing the
 aurora borealis at your location in Finland.
 
 The app computes FMI's R value, a measure of geomagnetic activity, on the device from the
@@ -26,7 +26,7 @@ Two forecasts sit under the measurement and are marked as forecasts:
 
 A map page, a swipe left from the main screen, shows every FMI magnetometer station in Finland
 with whether the aurora is likely, possible or unlikely there right now, by each station's own
-thresholds.
+thresholds. In a wide window on iPad, the map sits beside the main screen instead.
 
 Home Screen widgets (small and medium) and Lock Screen widgets (circular, rectangular and
 inline) show the chance for the app's place at a glance. They refresh themselves sparingly and
@@ -86,7 +86,7 @@ The full set of rules is in the [project constitution](.specify/memory/constitut
 ## Requirements
 
 - macOS with Xcode 27.1 (Swift 6.4)
-- iOS 26 or later (iPhone)
+- iOS 26 or iPadOS 26, or later
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 - Python 3, only for the scripts in `tools`
 - Docker, only to build the alert service image
@@ -130,7 +130,7 @@ service, in `Server/`, evaluates every zone of Finland every 5 minutes with the 
 app, from the shared `AuroraCore` package. When a zone's chance reaches a registered threshold
 after dark, it sends a push notification through Apple Push Notification service (APNs). Each
 zone gets at most three alerts a night. The notification carries only text keys and the station
-name; the phone shows the text in its own language. In the settings you can send yourself a test
+name; the device shows the text in its own language. In the settings you can send yourself a test
 notification.
 
 <p align="center">
@@ -139,7 +139,7 @@ notification.
 
 ### What the service keeps
 
-- An anonymous push token for the iPhone, one zone out of about ten (the area where one
+- An anonymous push token for the device, one zone out of about ten (the area where one
   magnetometer station is the nearest), the threshold and the day it was last confirmed.
 - Nothing else: no location, municipality, language, IP address or device details, and no logs
   of requests.
