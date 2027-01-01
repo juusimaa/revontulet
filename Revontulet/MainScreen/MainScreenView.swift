@@ -59,6 +59,12 @@ struct MainScreenView: View {
                             startPoint: .top, endPoint: .bottom)
                             .frame(height: proxy.safeAreaInsets.top)
                         Color.black
+                        if dotsNeedClearing {
+                            LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                                .frame(height: Self.dotsFade)
+                            Color.clear
+                                .frame(height: Self.dotsHeight + proxy.safeAreaInsets.bottom)
+                        }
                     }
                     .ignoresSafeArea()
                 }
@@ -163,17 +169,26 @@ struct MainScreenView: View {
         }
     }
 
+    /// Wide windows at accessibility text sizes are short for their content, so it always runs under
+    /// the page dots; there it fades out above them.
+    private var dotsNeedClearing: Bool {
+        layout == .pages && width >= MainScreenLayout.sideBySideMinimumWidth
+    }
+    private static let dotsHeight: CGFloat = 32
+    private static let dotsFade: CGFloat = 24
+
     private var chancePage: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .safeAreaPadding(.top, insets.top)
-            .safeAreaPadding(.bottom, insets.bottom)
+            .safeAreaPadding(.bottom, insets.bottom + (dotsNeedClearing ? Self.dotsFade : 0))
     }
 
     private var mapPage: some View {
         StationMapPage(readings: model.stationReadings, status: model.stationMapStatus,
                        showsPageDots: layout == .pages,
                        headlineStationID: layout == .sideBySide ? headlineStationID : nil,
+                       chanceExplainsMissingData: layout == .sideBySide && model.state == .noData,
                        selectedID: $selectedStationID)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .safeAreaPadding(.top, insets.top)
@@ -232,7 +247,8 @@ struct MainScreenView: View {
         switch model.state {
         case .result(let result, let placeName):
             ResultView(model: model, result: result, placeName: placeName,
-                       detailsExpanded: $detailsExpanded, showOutlook: showOutlook)
+                       detailsExpanded: $detailsExpanded, showOutlook: showOutlook,
+                       isBesideMap: layout == .sideBySide)
                 .transition(.opacity.combined(with: .scale(scale: 0.98)))
         case .determiningLocation:
             StatusView(symbol: "location.circle", title: "Finding your location",
@@ -345,6 +361,7 @@ private struct ResultView: View {
     let placeName: String
     @Binding var detailsExpanded: Bool
     let showOutlook: (NightKind) -> Void
+    let isBesideMap: Bool
 
     private var outlookShown: Bool { model.outlook?.outlook != nil }
 
@@ -355,7 +372,7 @@ private struct ResultView: View {
                 let now = model.now()
                 let freshness = model.freshness(of: result, at: now)
                 VStack(alignment: .leading, spacing: 0) {
-                    PlaceHeader(name: placeName, source: result.place.source)
+                    PlaceHeader(name: placeName, source: result.place.source, isBesideMap: isBesideMap)
                         .padding(.top, 20)
                     if freshness == .offline {
                         OfflineNotice { Task { await model.userRefresh() } }
@@ -408,11 +425,13 @@ extension View {
 private struct PlaceHeader: View {
     let name: String
     let source: PlaceSource
+    /// Takes the size and spacing of the map's header, so the two line up.
+    let isBesideMap: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: isBesideMap ? 6 : 4) {
             Text(name)
-                .font(.largeTitle.weight(.semibold))
+                .font((isBesideMap ? Font.title : .largeTitle).weight(.semibold))
             Label {
                 Text(source == .currentLocation ? "Current location" : "Chosen manually")
             } icon: {

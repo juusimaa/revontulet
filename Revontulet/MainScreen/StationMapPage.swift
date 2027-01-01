@@ -12,6 +12,8 @@ struct StationMapPage: View {
     /// The station behind the chance when that is shown beside the map: selected until the user
     /// taps another, so the two halves tell the same story.
     var headlineStationID: Station.ID?
+    /// The chance beside the map already says why there is no data, so the map does not repeat it.
+    var chanceExplainsMissingData = false
     @Binding var selectedID: Station.ID?
     /// The warning shows when the readings are not being refreshed.
     private var isNotUpdating: Bool { status == .offline || status == .noData }
@@ -48,10 +50,16 @@ struct StationMapPage: View {
                 VStack(alignment: .leading, spacing: 0) {
                     header
                         .padding(.top, 20)
-                    Spacer()
-                    emptyState
-                        .frame(maxWidth: .infinity)
-                    Spacer()
+                    if chanceExplainsMissingData {
+                        StationMap(readings: [], selectedID: nil) { _ in }
+                            .padding(.vertical, 12)
+                            .accessibilityHidden(true)
+                    } else {
+                        Spacer()
+                        emptyState
+                            .frame(maxWidth: .infinity)
+                        Spacer()
+                    }
                 }
                 .pageContentWidth()
                 .padding(.horizontal, 24)
@@ -144,6 +152,9 @@ struct StationMapPage: View {
 }
 
 private extension StationReading {
+    /// The R at the right end of the card's bar.
+    var scaleTop: Double { max(station.redThreshold * 1.4, (r ?? 0) * 1.1) }
+
     var rank: Int {
         switch activity {
         case .probable: 3
@@ -379,10 +390,9 @@ private struct StationCard: View {
                     .foregroundStyle(activity.cardColor)
                 ThresholdBar(reading: reading)
                 ViewThatFits(in: .horizontal) {
-                    HStack {
-                        possibleFrom.fixedSize()
-                        Spacer(minLength: 12)
-                        probableFrom.fixedSize()
+                    TickLabels(ticks: [reading.station.yellowThreshold, reading.station.redThreshold].map { $0 / reading.scaleTop }) {
+                        possibleFrom
+                        probableFrom
                     }
                     // Stacked, the lines wrap rather than widening the page.
                     VStack(alignment: .leading, spacing: 2) {
@@ -416,6 +426,34 @@ extension StationCard {
     }
 }
 
+/// Two labels, each centred under its tick where there is room, never overlapping or leaving the width.
+struct TickLabels: Layout {
+    /// The ticks' places, as fractions of the width.
+    let ticks: [Double]
+    private static let gap = 12.0
+
+    /// The leading edges of labels this wide.
+    static func offsets(widths: [Double], ticks: [Double], in width: Double) -> [Double] {
+        let lastStart = width - widths[1]
+        let first = max(0, min(ticks[0] * width - widths[0] / 2, lastStart - gap - widths[0]))
+        let second = min(lastStart, max(ticks[1] * width - widths[1] / 2, first + widths[0] + gap))
+        return [first, second]
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let needed = sizes.reduce(Self.gap) { $0 + $1.width }
+        return CGSize(width: max(needed, proposal.width ?? needed), height: sizes.map(\.height).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let widths = subviews.map { Double($0.sizeThatFits(.unspecified).width) }
+        for (subview, x) in zip(subviews, Self.offsets(widths: widths, ticks: ticks, in: bounds.width)) {
+            subview.place(at: CGPoint(x: bounds.minX + x, y: bounds.minY), proposal: .unspecified)
+        }
+    }
+}
+
 /// R on a scale that shows both thresholds, with a tick at each. Decorative: the card says it in words.
 private struct ThresholdBar: View {
     let reading: StationReading
@@ -423,8 +461,7 @@ private struct ThresholdBar: View {
     var body: some View {
         GeometryReader { proxy in
             let r = reading.r ?? 0
-            let top = max(reading.station.redThreshold * 1.4, r * 1.1)
-            let x = { (value: Double) in proxy.size.width * min(1, value / top) }
+            let x = { (value: Double) in proxy.size.width * min(1, value / reading.scaleTop) }
             ZStack(alignment: .leading) {
                 Capsule().fill(.white.opacity(0.12))
                 Capsule()

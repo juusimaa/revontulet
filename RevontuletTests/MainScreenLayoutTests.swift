@@ -19,3 +19,18 @@ import Testing
         #expect(MainScreenLayout(width: 1376, isAccessibilitySize: true) == .pages)
     }
 }
+
+@Suite struct TickLabelsTests {
+    @Test func labelsAreCentredUnderTheirTicks() {
+        #expect(TickLabels.offsets(widths: [100, 100], ticks: [0.25, 0.75], in: 400) == [50, 250])
+    }
+
+    /// A very high R moves both ticks to the left end; the labels stay apart.
+    @Test func closeTicksPushTheLabelsApart() {
+        #expect(TickLabels.offsets(widths: [100, 100], ticks: [0.05, 0.1], in: 400) == [0, 112])
+    }
+
+    @Test func labelsStayInsideANarrowCard() {
+        #expect(TickLabels.offsets(widths: [140, 160], ticks: [0.4, 0.7], in: 320) == [8, 160])
+    }
+}
