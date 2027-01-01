@@ -12,6 +12,14 @@ struct MainScreenView: View {
     /// The status bar and toolbar height above the pages, and the home indicator height below
     /// them; the pages lay out within these while drawing under them.
     @State private var insets = EdgeInsets()
+    /// The window's width, which decides between swiping and side by side.
+    @State private var width: CGFloat = 0
+    /// Kept here so the tapped station survives a change of layout.
+    @State private var selectedStationID: Station.ID?
+    /// Kept here like the station, so turning an iPad mini does not close what the user opened.
+    @State private var detailsExpanded = false
+    @State private var isShowingOutlook = false
+    @State private var outlookNight: NightKind = .tonight
     /// The chance for one place, or the map of Finland; remembered across launches (issue #2).
     @AppStorage(Self.pageKey) private var page = Page.chance
     static let pageKey = "mainScreenPage"
@@ -24,30 +32,24 @@ struct MainScreenView: View {
     @Environment(\.colorScheme) private var systemColorScheme
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.requestReview) private var requestReview
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var layout: MainScreenLayout {
+        MainScreenLayout(width: width, isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
+    }
 
     var body: some View {
         NavigationStack {
-            TabView(selection: $page) {
-                content
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .safeAreaPadding(.top, insets.top)
-                    .safeAreaPadding(.bottom, insets.bottom)
-                    .tag(Page.chance)
-                StationMapPage(readings: model.stationReadings, status: model.stationMapStatus)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .safeAreaPadding(.top, insets.top)
-                    .safeAreaPadding(.bottom, insets.bottom)
-                    .tag(Page.map)
-                    .accessibilityIdentifier("stationMapPage")
+            Group {
+                pages
             }
-            // The system dots would sit on the home indicator once the pager reaches under it.
-            .tabViewStyle(.page(indexDisplayMode: .never))
             // The pages reach under the toolbar and the home indicator, so content scrolls under
             // the floating buttons and off the bottom edge instead of being cut at the safe area,
             // and fades out under the buttons (issue #11). The fade sits here, not on the pages:
             // inside the pager they see no safe area, so they get it back as padding.
             .ignoresSafeArea(.container)
             .onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { insets = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .mask {
                 // Clear under the status bar, fading in over the toolbar.
                 GeometryReader { proxy in
@@ -57,15 +59,23 @@ struct MainScreenView: View {
                             startPoint: .top, endPoint: .bottom)
                             .frame(height: proxy.safeAreaInsets.top)
                         Color.black
+                        if dotsNeedClearing {
+                            LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                                .frame(height: Self.dotsFade)
+                            Color.clear
+                                .frame(height: Self.dotsHeight + proxy.safeAreaInsets.bottom)
+                        }
                     }
                     .ignoresSafeArea()
                 }
             }
             .overlay(alignment: .bottom) {
-                PageDots(page: $page)
-                    .padding(.bottom, 12)
+                if layout == .pages {
+                    PageDots(page: $page)
+                        .padding(.bottom, 12)
+                }
             }
-            .background { SkyBackground(level: level, animated: skyIsVisible).environment(\.colorScheme, systemColorScheme) }
+            .background { SkyBackground(level: level, animated: skyIsVisible, leavesRoomForMap: layout == .sideBySide).environment(\.colorScheme, systemColorScheme) }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Change place", systemImage: "mappin.and.ellipse") { isChoosingPlace = true }
@@ -117,6 +127,18 @@ struct MainScreenView: View {
                 isChoosingPlace = true
             }
         }
+        .sensoryFeedback(.selection, trigger: isShowingOutlook) { _, showing in showing }
+        .onChange(of: model.outlook?.outlook == nil) { _, isMissing in
+            if isMissing { isShowingOutlook = false }
+        }
+        .sheet(isPresented: $isShowingOutlook) {
+            if let outlook = model.outlook?.outlook {
+                // Keeps the forecast's age current while the sheet is open.
+                TimelineView(.periodic(from: .now, by: 30)) { _ in
+                    OutlookDetailsSheet(outlook: outlook, now: model.now(), initialNight: outlookNight)
+                }
+            }
+        }
         .sheet(isPresented: $isChoosingPlace) {
             PlacePickerView(
                 resolver: model.placeResolver, selection: model.selection,
@@ -127,6 +149,53 @@ struct MainScreenView: View {
         }
     }
 
+    /// The chance and the map: one at a time with a swipe between them, or both in a wide window.
+    @ViewBuilder
+    private var pages: some View {
+        switch layout {
+        case .pages:
+            TabView(selection: $page) {
+                chancePage.tag(Page.chance)
+                mapPage.tag(Page.map)
+            }
+            // The system dots would sit on the home indicator once the pager reaches under it.
+            .tabViewStyle(.page(indexDisplayMode: .never))
+        case .sideBySide:
+            HStack(spacing: 0) {
+                // Each half is a group, so VoiceOver reads one to the end before the other.
+                chancePage.accessibilityElement(children: .contain)
+                mapPage.accessibilityElement(children: .contain)
+            }
+        }
+    }
+
+    /// Wide windows at accessibility text sizes are short for their content, so it always runs under
+    /// the page dots; there it fades out above them.
+    private var dotsNeedClearing: Bool {
+        layout == .pages && width >= MainScreenLayout.sideBySideMinimumWidth
+    }
+    private static let dotsHeight: CGFloat = 32
+    private static let dotsFade: CGFloat = 24
+
+    private var chancePage: some View {
+        content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .safeAreaPadding(.top, insets.top)
+            .safeAreaPadding(.bottom, insets.bottom + (dotsNeedClearing ? Self.dotsFade : 0))
+    }
+
+    private var mapPage: some View {
+        StationMapPage(readings: model.stationReadings, status: model.stationMapStatus,
+                       showsPageDots: layout == .pages,
+                       headlineStationID: layout == .sideBySide ? headlineStationID : nil,
+                       chanceExplainsMissingData: layout == .sideBySide && model.state == .noData,
+                       selectedID: $selectedStationID)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .safeAreaPadding(.top, insets.top)
+            .safeAreaPadding(.bottom, insets.bottom)
+            .accessibilityIdentifier("stationMapPage")
+    }
+
     /// A fresh result is on screen, and it does not send the user outside right now.
     private var canAskForReview: Bool {
         guard scenePhase == .active, !model.isRefreshing, case .result(let result, _) = model.state
@@ -134,7 +203,7 @@ struct MainScreenView: View {
         return result.chance.level != .high && model.freshness(of: result, at: model.now()) == .current
     }
 
-    /// Asks UIKit, because the forecast details sheet is opened deeper in the view tree.
+    /// Asks UIKit, so every sheet counts.
     private var isShowingSheet: Bool {
         let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene
         return scene?.keyWindow?.rootViewController?.presentedViewController != nil
@@ -149,14 +218,25 @@ struct MainScreenView: View {
     @ViewBuilder
     private var outlookWithoutHeadline: some View {
         if let outlook = model.outlook {
-            OutlookSectionView(snapshot: outlook, now: model.now())
+            OutlookSectionView(snapshot: outlook, now: model.now(), showDetails: showOutlook)
                 .padding(.top, 24)
                 .multilineTextAlignment(.leading)
         }
     }
 
-    /// The sky is hidden by the opaque map page and by the full-height sheets, so it stands still then.
-    private var skyIsVisible: Bool { page == .chance && !isShowingAlerts && !isChoosingPlace }
+    /// The sky stands still behind the map when it has the whole window, and behind the sheets.
+    private var skyIsVisible: Bool {
+        (page == .chance || layout == .sideBySide) && !isShowingAlerts && !isChoosingPlace
+    }
+
+    private func showOutlook(at night: NightKind) {
+        outlookNight = night
+        isShowingOutlook = true
+    }
+
+    private var headlineStationID: Station.ID? {
+        if case .result(let result, _) = model.state { result.reading.station.id } else { nil }
+    }
 
     private var level: ChanceLevel? {
         if case .result(let result, _) = model.state { result.chance.level } else { nil }
@@ -166,7 +246,9 @@ struct MainScreenView: View {
     private var content: some View {
         switch model.state {
         case .result(let result, let placeName):
-            ResultView(model: model, result: result, placeName: placeName)
+            ResultView(model: model, result: result, placeName: placeName,
+                       detailsExpanded: $detailsExpanded, showOutlook: showOutlook,
+                       isBesideMap: layout == .sideBySide)
                 .transition(.opacity.combined(with: .scale(scale: 0.98)))
         case .determiningLocation:
             StatusView(symbol: "location.circle", title: "Finding your location",
@@ -277,6 +359,9 @@ private struct ResultView: View {
     let model: MainScreenModel
     let result: AuroraResult
     let placeName: String
+    @Binding var detailsExpanded: Bool
+    let showOutlook: (NightKind) -> Void
+    let isBesideMap: Bool
 
     private var outlookShown: Bool { model.outlook?.outlook != nil }
 
@@ -287,7 +372,7 @@ private struct ResultView: View {
                 let now = model.now()
                 let freshness = model.freshness(of: result, at: now)
                 VStack(alignment: .leading, spacing: 0) {
-                    PlaceHeader(name: placeName, source: result.place.source)
+                    PlaceHeader(name: placeName, source: result.place.source, isBesideMap: isBesideMap)
                         .padding(.top, 20)
                     if freshness == .offline {
                         OfflineNotice { Task { await model.userRefresh() } }
@@ -304,15 +389,17 @@ private struct ResultView: View {
                             .padding(.top, 28)
                     }
                     if let outlook = model.outlook {
-                        OutlookSectionView(snapshot: outlook, now: now, measuredActivity: result.reading.activity)
+                        OutlookSectionView(snapshot: outlook, now: now, measuredActivity: result.reading.activity,
+                                           showDetails: showOutlook)
                             .padding(.top, 32)
                     }
-                    ChanceDetailsView(result: result, soon: model.outlook?.soon, now: now)
+                    ChanceDetailsView(result: result, soon: model.outlook?.soon, now: now, expanded: $detailsExpanded)
                         .padding(.top, outlookShown ? 16 : 40)
                 }
                 .animation(.bouncy, value: freshness)
                 .animation(.bouncy, value: model.outlook)
             }
+            .pageContentWidth()
             .padding(.horizontal, 24)
             .padding(.bottom, 32)
         }
@@ -326,14 +413,25 @@ private struct ResultView: View {
     }
 }
 
+extension View {
+    /// Fills a page up to a readable width and centres there, so wide windows get margins instead
+    /// of stretched cards.
+    func pageContentWidth() -> some View {
+        frame(maxWidth: MainScreenLayout.maximumContentWidth, alignment: .leading)
+            .frame(maxWidth: .infinity)
+    }
+}
+
 private struct PlaceHeader: View {
     let name: String
     let source: PlaceSource
+    /// Takes the size and spacing of the map's header, so the two line up.
+    let isBesideMap: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: isBesideMap ? 6 : 4) {
             Text(name)
-                .font(.largeTitle.weight(.semibold))
+                .font((isBesideMap ? Font.title : .largeTitle).weight(.semibold))
             Label {
                 Text(source == .currentLocation ? "Current location" : "Chosen manually")
             } icon: {

@@ -60,9 +60,9 @@ struct OutlookSectionView: View {
     let now: Date
     /// The headline's measured activity, compared with tonight's forecast once the night is under way.
     var measuredActivity: ActivityLevel?
+    /// Opens the details at a night; the main screen presents them, so they outlive this view.
+    let showDetails: (NightKind) -> Void
 
-    @State private var isShowingDetails = false
-    @State private var detailsNight: NightKind = .tonight
     /// When it is next dark enough at this place, for the summer row. Recomputed when the place or
     /// the minute changes, not on every render.
     @State private var darkAgain: Date?
@@ -80,7 +80,7 @@ struct OutlookSectionView: View {
                 Group {
                     if Self.bothNights(of: outlook, are: .tooLight) {
                         Button {
-                            showDetails(at: .tonight)
+                            showDetails(.tonight)
                         } label: {
                             card(showsChevron: true) { TooLightRow(darkAgain: darkAgain) }
                         }
@@ -90,10 +90,10 @@ struct OutlookSectionView: View {
                         // Each night is its own button, so the details open at the night tapped.
                         card(showsChevron: true) {
                             NightRow(night: outlook.tonight, now: now, measuredActivity: measuredActivity) {
-                                showDetails(at: .tonight)
+                                showDetails(.tonight)
                             }
                             Divider().overlay(.white.opacity(0.08))
-                            NightRow(night: outlook.tomorrow, now: now) { showDetails(at: .tomorrow) }
+                            NightRow(night: outlook.tomorrow, now: now) { showDetails(.tomorrow) }
                         }
                     }
                 }
@@ -106,17 +106,8 @@ struct OutlookSectionView: View {
                             latitude: coordinate.latitude, longitude: coordinate.longitude, after: now)
                         : nil
                 }
-                .sensoryFeedback(.selection, trigger: isShowingDetails) { _, showing in showing }
-                .sheet(isPresented: $isShowingDetails) {
-                    OutlookDetailsSheet(outlook: outlook, now: now, initialNight: detailsNight)
-                }
             }
         }
-    }
-
-    private func showDetails(at night: NightKind) {
-        detailsNight = night
-        isShowingDetails = true
     }
 
     private func card<Rows: View>(showsChevron: Bool, @ViewBuilder rows: () -> Rows) -> some View {
@@ -294,7 +285,7 @@ private struct UnavailableRow: View {
 // MARK: - Details
 
 /// What each night's outlook is based on (FR-016).
-private struct OutlookDetailsSheet: View {
+struct OutlookDetailsSheet: View {
     let outlook: Outlook
     let now: Date
     /// The night tapped on the main screen. Tonight starts at the top, under the

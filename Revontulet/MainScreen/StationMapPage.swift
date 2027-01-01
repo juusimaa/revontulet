@@ -7,15 +7,27 @@ import SwiftUI
 struct StationMapPage: View {
     let readings: [StationReading]?
     let status: MainScreenModel.StationMapStatus
+    /// The dots sit over the bottom of the page, so it leaves room for them.
+    let showsPageDots: Bool
+    /// The station behind the chance when that is shown beside the map: selected until the user
+    /// taps another, so the two halves tell the same story.
+    var headlineStationID: Station.ID?
+    /// The chance beside the map already says why there is no data, so the map does not repeat it.
+    var chanceExplainsMissingData = false
+    @Binding var selectedID: Station.ID?
     /// The warning shows when the readings are not being refreshed.
     private var isNotUpdating: Bool { status == .offline || status == .noData }
     /// When the newest valid reading was taken; derived once per input change.
     private var latestMeasurement: Date? { readings?.lazy.filter { $0.r != nil }.map(\.measuredAt).max() }
 
-    @State private var selectedID: Station.ID?
+    private var bottomPadding: CGFloat { showsPageDots ? 44 : 24 }
 
     /// Below this the stations crowd together and their labels overlap.
     private static let minimumMapHeight: CGFloat = 380
+    /// Lower beside the chance, so the station card still fits on an iPad mini in landscape.
+    private static let minimumMapHeightSideBySide: CGFloat = 340
+
+    @State private var scrollPosition = ScrollPosition()
 
     var body: some View {
         Group {
@@ -28,18 +40,30 @@ struct StationMapPage: View {
                         page(readings, mapHeight: 460)
                     }
                     .scrollBounceBehavior(.basedOnSize)
+                    .scrollPosition($scrollPosition)
+                    .onChange(of: selectedID) {
+                        // In a short, wide window the card is below the map, out of sight.
+                        if !showsPageDots { withAnimation { scrollPosition.scrollTo(edge: .bottom) } }
+                    }
                 }
             } else {
                 VStack(alignment: .leading, spacing: 0) {
                     header
                         .padding(.top, 20)
-                    Spacer()
-                    emptyState
-                        .frame(maxWidth: .infinity)
-                    Spacer()
+                    if chanceExplainsMissingData {
+                        StationMap(readings: [], selectedID: nil) { _ in }
+                            .padding(.vertical, 12)
+                            .accessibilityHidden(true)
+                    } else {
+                        Spacer()
+                        emptyState
+                            .frame(maxWidth: .infinity)
+                        Spacer()
+                    }
                 }
+                .pageContentWidth()
                 .padding(.horizontal, 24)
-                .padding(.bottom, 44)
+                .padding(.bottom, bottomPadding)
             }
         }
         .animation(.smooth(duration: 0.2), value: selectedID)
@@ -56,7 +80,7 @@ struct StationMapPage: View {
             MapLegend()
                 .padding(.top, 14)
             StationMap(readings: readings, selectedID: current?.station.id) { selectedID = $0 }
-                .frame(minHeight: mapHeight ?? Self.minimumMapHeight, maxHeight: mapHeight ?? .infinity)
+                .frame(minHeight: mapHeight ?? (showsPageDots ? Self.minimumMapHeight : Self.minimumMapHeightSideBySide), maxHeight: mapHeight ?? .infinity)
                 .padding(.vertical, 12)
             if let reading = current {
                 StationCard(reading: reading)
@@ -64,9 +88,9 @@ struct StationMapPage: View {
                     .transition(.opacity)
             }
         }
+        .pageContentWidth()
         .padding(.horizontal, 24)
-        // Room for the page dots.
-        .padding(.bottom, 44)
+        .padding(.bottom, bottomPadding)
     }
 
     /// Nothing to draw yet: a spinner while loading, otherwise a calm explanation.
@@ -116,9 +140,11 @@ struct StationMapPage: View {
         return "Measured \(when) · geomagnetic activity only"
     }
 
-    /// The tapped station, else the most active one (the northernmost among equals).
+    /// The tapped station, else the one behind the chance beside the map, else the most active one
+    /// (the northernmost among equals).
     private func selected(in readings: [StationReading]) -> StationReading? {
         if let selectedID, let tapped = readings.first(where: { $0.station.id == selectedID }) { return tapped }
+        if let headlineStationID, let headline = readings.first(where: { $0.station.id == headlineStationID }) { return headline }
         return readings.filter { $0.r != nil }.max { a, b in
             (a.rank, a.station.latitude) < (b.rank, b.station.latitude)
         }
@@ -126,6 +152,9 @@ struct StationMapPage: View {
 }
 
 private extension StationReading {
+    /// The R at the right end of the card's bar.
+    var scaleTop: Double { max(station.redThreshold * 1.4, (r ?? 0) * 1.1) }
+
     var rank: Int {
         switch activity {
         case .probable: 3
@@ -361,10 +390,9 @@ private struct StationCard: View {
                     .foregroundStyle(activity.cardColor)
                 ThresholdBar(reading: reading)
                 ViewThatFits(in: .horizontal) {
-                    HStack {
-                        possibleFrom.fixedSize()
-                        Spacer(minLength: 12)
-                        probableFrom.fixedSize()
+                    TickLabels(ticks: [reading.station.yellowThreshold, reading.station.redThreshold].map { $0 / reading.scaleTop }) {
+                        possibleFrom
+                        probableFrom
                     }
                     // Stacked, the lines wrap rather than widening the page.
                     VStack(alignment: .leading, spacing: 2) {
@@ -398,6 +426,34 @@ extension StationCard {
     }
 }
 
+/// Two labels, each centred under its tick where there is room, never overlapping or leaving the width.
+struct TickLabels: Layout {
+    /// The ticks' places, as fractions of the width.
+    let ticks: [Double]
+    private static let gap = 12.0
+
+    /// The leading edges of labels this wide.
+    static func offsets(widths: [Double], ticks: [Double], in width: Double) -> [Double] {
+        let lastStart = width - widths[1]
+        let first = max(0, min(ticks[0] * width - widths[0] / 2, lastStart - gap - widths[0]))
+        let second = min(lastStart, max(ticks[1] * width - widths[1] / 2, first + widths[0] + gap))
+        return [first, second]
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let needed = sizes.reduce(Self.gap) { $0 + $1.width }
+        return CGSize(width: max(needed, proposal.width ?? needed), height: sizes.map(\.height).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let widths = subviews.map { Double($0.sizeThatFits(.unspecified).width) }
+        for (subview, x) in zip(subviews, Self.offsets(widths: widths, ticks: ticks, in: bounds.width)) {
+            subview.place(at: CGPoint(x: bounds.minX + x, y: bounds.minY), proposal: .unspecified)
+        }
+    }
+}
+
 /// R on a scale that shows both thresholds, with a tick at each. Decorative: the card says it in words.
 private struct ThresholdBar: View {
     let reading: StationReading
@@ -405,8 +461,7 @@ private struct ThresholdBar: View {
     var body: some View {
         GeometryReader { proxy in
             let r = reading.r ?? 0
-            let top = max(reading.station.redThreshold * 1.4, r * 1.1)
-            let x = { (value: Double) in proxy.size.width * min(1, value / top) }
+            let x = { (value: Double) in proxy.size.width * min(1, value / reading.scaleTop) }
             ZStack(alignment: .leading) {
                 Capsule().fill(.white.opacity(0.12))
                 Capsule()
@@ -508,31 +563,32 @@ private func previewReadings(measuredAt: Date = .now) -> [StationReading] {
 }
 
 #Preview("Current") {
-    StationMapPage(readings: previewReadings(), status: .current)
+    StationMapPage(readings: previewReadings(), status: .current, showsPageDots: true, selectedID: .constant(nil))
         .background { SkyBackground(level: .high) }
         .environment(\.colorScheme, .dark)
 }
 
 #Preview("Offline, old readings") {
-    StationMapPage(readings: previewReadings(measuredAt: .now.addingTimeInterval(-3 * 86_400)), status: .offline)
+    StationMapPage(readings: previewReadings(measuredAt: .now.addingTimeInterval(-3 * 86_400)), status: .offline,
+                   showsPageDots: true, selectedID: .constant(nil))
         .background { SkyBackground(level: .high) }
         .environment(\.colorScheme, .dark)
 }
 
 #Preview("Loading") {
-    StationMapPage(readings: nil, status: .loading)
+    StationMapPage(readings: nil, status: .loading, showsPageDots: true, selectedID: .constant(nil))
         .background { SkyBackground(level: .high) }
         .environment(\.colorScheme, .dark)
 }
 
 #Preview("Offline, no readings") {
-    StationMapPage(readings: nil, status: .offline)
+    StationMapPage(readings: nil, status: .offline, showsPageDots: true, selectedID: .constant(nil))
         .background { SkyBackground(level: .high) }
         .environment(\.colorScheme, .dark)
 }
 
 #Preview("No data") {
-    StationMapPage(readings: nil, status: .noData)
+    StationMapPage(readings: nil, status: .noData, showsPageDots: true, selectedID: .constant(nil))
         .background { SkyBackground(level: .high) }
         .environment(\.colorScheme, .dark)
 }

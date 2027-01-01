@@ -7,6 +7,8 @@ struct SkyBackground: View {
     var level: ChanceLevel?
     /// false for a still sky, e.g. behind a list where the motion would not be seen.
     var animated = true
+    /// Ends the aurora before the right half, where its green would pass for activity on the map.
+    var leavesRoomForMap = false
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -23,7 +25,8 @@ struct SkyBackground: View {
             // The curtains drift slowly, so 15 frames a second looks as smooth as 30 at half the cost.
             TimelineView(.animation(minimumInterval: 1 / 15, paused: isStill)) { context in
                 AuroraCurtains(intensity: intensity, magenta: level == .high,
-                               phase: reduceMotion ? 0 : (pausedAt ?? context.date).timeIntervalSinceReferenceDate - pausedTotal)
+                               phase: reduceMotion ? 0 : (pausedAt ?? context.date).timeIntervalSinceReferenceDate - pausedTotal,
+                               reach: leavesRoomForMap ? 0.5 : .infinity)
             }
             .animation(.smooth(duration: 1.2), value: level)
         }
