@@ -19,8 +19,9 @@ the server.
 **Testing**: Unit tests for the width rule. UI tests run on an iPad simulator in the second pull
 request, because the first one leaves the app iPhone only.
 
-**Known limit**: Crossing 800 pt rebuilds the pages. The tapped station is kept; the scroll
-position, an open "Details" panel and an open forecast sheet are not.
+**Known limit**: Crossing 800 pt rebuilds the pages, which an iPad mini does every time it turns. The
+tapped station, an open "Details" panel and an open forecast sheet are kept; the scroll position is
+not.
 
 ## Constitution Check
 

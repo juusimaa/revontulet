@@ -7,8 +7,8 @@ struct ChanceDetailsView: View {
     /// The "soon" state, always shown in the details (FR-010); nil before any outlook snapshot.
     var soon: SoonSignal?
     var now: Date = .now
+    @Binding var expanded: Bool
 
-    @State private var expanded = false
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     /// Grows with the text so large symbols never overlap the row titles.
     @ScaledMetric(relativeTo: .body) private var iconWidth = 24.0

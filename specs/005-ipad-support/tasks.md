@@ -15,7 +15,7 @@
 - [ ] T006 In `project.yml`, set `TARGETED_DEVICE_FAMILY` to `"1,2"` for the app and the widgets, and allow all orientations on iPad (FR-007)
 - [ ] T007 Give the launch screen artwork that works in landscape
 - [ ] T008 Change "this iPhone" to "this device" in `Localizable.xcstrings`, in fi, sv and en (FR-008)
-- [ ] T009 Make the map UI tests work when the map is already visible, and run all UI tests on an iPad simulator
+- [ ] T009 Make the map UI tests work when the map is already visible, add one that turns an iPad mini with the forecast sheet and "Details" open, and run all UI tests on an iPad simulator
 - [ ] T010 Check the sheets and the widgets on iPad
 
 ## Phase 3: Release

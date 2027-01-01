@@ -9,6 +9,9 @@ struct StationMapPage: View {
     let status: MainScreenModel.StationMapStatus
     /// The dots sit over the bottom of the page, so it leaves room for them.
     let showsPageDots: Bool
+    /// The station behind the chance when that is shown beside the map: selected until the user
+    /// taps another, so the two halves tell the same story.
+    var headlineStationID: Station.ID?
     @Binding var selectedID: Station.ID?
     /// The warning shows when the readings are not being refreshed.
     private var isNotUpdating: Bool { status == .offline || status == .noData }
@@ -19,6 +22,10 @@ struct StationMapPage: View {
 
     /// Below this the stations crowd together and their labels overlap.
     private static let minimumMapHeight: CGFloat = 380
+    /// Lower beside the chance, so the station card still fits on an iPad mini in landscape.
+    private static let minimumMapHeightSideBySide: CGFloat = 340
+
+    @State private var scrollPosition = ScrollPosition()
 
     var body: some View {
         Group {
@@ -31,6 +38,11 @@ struct StationMapPage: View {
                         page(readings, mapHeight: 460)
                     }
                     .scrollBounceBehavior(.basedOnSize)
+                    .scrollPosition($scrollPosition)
+                    .onChange(of: selectedID) {
+                        // In a short, wide window the card is below the map, out of sight.
+                        if !showsPageDots { withAnimation { scrollPosition.scrollTo(edge: .bottom) } }
+                    }
                 }
             } else {
                 VStack(alignment: .leading, spacing: 0) {
@@ -60,7 +72,7 @@ struct StationMapPage: View {
             MapLegend()
                 .padding(.top, 14)
             StationMap(readings: readings, selectedID: current?.station.id) { selectedID = $0 }
-                .frame(minHeight: mapHeight ?? Self.minimumMapHeight, maxHeight: mapHeight ?? .infinity)
+                .frame(minHeight: mapHeight ?? (showsPageDots ? Self.minimumMapHeight : Self.minimumMapHeightSideBySide), maxHeight: mapHeight ?? .infinity)
                 .padding(.vertical, 12)
             if let reading = current {
                 StationCard(reading: reading)
@@ -120,9 +132,11 @@ struct StationMapPage: View {
         return "Measured \(when) · geomagnetic activity only"
     }
 
-    /// The tapped station, else the most active one (the northernmost among equals).
+    /// The tapped station, else the one behind the chance beside the map, else the most active one
+    /// (the northernmost among equals).
     private func selected(in readings: [StationReading]) -> StationReading? {
         if let selectedID, let tapped = readings.first(where: { $0.station.id == selectedID }) { return tapped }
+        if let headlineStationID, let headline = readings.first(where: { $0.station.id == headlineStationID }) { return headline }
         return readings.filter { $0.r != nil }.max { a, b in
             (a.rank, a.station.latitude) < (b.rank, b.station.latitude)
         }

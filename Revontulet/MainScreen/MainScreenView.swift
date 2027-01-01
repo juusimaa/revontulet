@@ -16,6 +16,10 @@ struct MainScreenView: View {
     @State private var width: CGFloat = 0
     /// Kept here so the tapped station survives a change of layout.
     @State private var selectedStationID: Station.ID?
+    /// Kept here like the station, so turning an iPad mini does not close what the user opened.
+    @State private var detailsExpanded = false
+    @State private var isShowingOutlook = false
+    @State private var outlookNight: NightKind = .tonight
     /// The chance for one place, or the map of Finland; remembered across launches (issue #2).
     @AppStorage(Self.pageKey) private var page = Page.chance
     static let pageKey = "mainScreenPage"
@@ -65,7 +69,7 @@ struct MainScreenView: View {
                         .padding(.bottom, 12)
                 }
             }
-            .background { SkyBackground(level: level, animated: skyIsVisible).environment(\.colorScheme, systemColorScheme) }
+            .background { SkyBackground(level: level, animated: skyIsVisible, leavesRoomForMap: layout == .sideBySide).environment(\.colorScheme, systemColorScheme) }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Change place", systemImage: "mappin.and.ellipse") { isChoosingPlace = true }
@@ -117,6 +121,18 @@ struct MainScreenView: View {
                 isChoosingPlace = true
             }
         }
+        .sensoryFeedback(.selection, trigger: isShowingOutlook) { _, showing in showing }
+        .onChange(of: model.outlook?.outlook == nil) { _, isMissing in
+            if isMissing { isShowingOutlook = false }
+        }
+        .sheet(isPresented: $isShowingOutlook) {
+            if let outlook = model.outlook?.outlook {
+                // Keeps the forecast's age current while the sheet is open.
+                TimelineView(.periodic(from: .now, by: 30)) { _ in
+                    OutlookDetailsSheet(outlook: outlook, now: model.now(), initialNight: outlookNight)
+                }
+            }
+        }
         .sheet(isPresented: $isChoosingPlace) {
             PlacePickerView(
                 resolver: model.placeResolver, selection: model.selection,
@@ -156,7 +172,9 @@ struct MainScreenView: View {
 
     private var mapPage: some View {
         StationMapPage(readings: model.stationReadings, status: model.stationMapStatus,
-                       showsPageDots: layout == .pages, selectedID: $selectedStationID)
+                       showsPageDots: layout == .pages,
+                       headlineStationID: layout == .sideBySide ? headlineStationID : nil,
+                       selectedID: $selectedStationID)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .safeAreaPadding(.top, insets.top)
             .safeAreaPadding(.bottom, insets.bottom)
@@ -170,7 +188,7 @@ struct MainScreenView: View {
         return result.chance.level != .high && model.freshness(of: result, at: model.now()) == .current
     }
 
-    /// Asks UIKit, because the forecast details sheet is opened deeper in the view tree.
+    /// Asks UIKit, so every sheet counts.
     private var isShowingSheet: Bool {
         let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene
         return scene?.keyWindow?.rootViewController?.presentedViewController != nil
@@ -185,7 +203,7 @@ struct MainScreenView: View {
     @ViewBuilder
     private var outlookWithoutHeadline: some View {
         if let outlook = model.outlook {
-            OutlookSectionView(snapshot: outlook, now: model.now())
+            OutlookSectionView(snapshot: outlook, now: model.now(), showDetails: showOutlook)
                 .padding(.top, 24)
                 .multilineTextAlignment(.leading)
         }
@@ -196,6 +214,15 @@ struct MainScreenView: View {
         (page == .chance || layout == .sideBySide) && !isShowingAlerts && !isChoosingPlace
     }
 
+    private func showOutlook(at night: NightKind) {
+        outlookNight = night
+        isShowingOutlook = true
+    }
+
+    private var headlineStationID: Station.ID? {
+        if case .result(let result, _) = model.state { result.reading.station.id } else { nil }
+    }
+
     private var level: ChanceLevel? {
         if case .result(let result, _) = model.state { result.chance.level } else { nil }
     }
@@ -204,7 +231,8 @@ struct MainScreenView: View {
     private var content: some View {
         switch model.state {
         case .result(let result, let placeName):
-            ResultView(model: model, result: result, placeName: placeName)
+            ResultView(model: model, result: result, placeName: placeName,
+                       detailsExpanded: $detailsExpanded, showOutlook: showOutlook)
                 .transition(.opacity.combined(with: .scale(scale: 0.98)))
         case .determiningLocation:
             StatusView(symbol: "location.circle", title: "Finding your location",
@@ -315,6 +343,8 @@ private struct ResultView: View {
     let model: MainScreenModel
     let result: AuroraResult
     let placeName: String
+    @Binding var detailsExpanded: Bool
+    let showOutlook: (NightKind) -> Void
 
     private var outlookShown: Bool { model.outlook?.outlook != nil }
 
@@ -342,10 +372,11 @@ private struct ResultView: View {
                             .padding(.top, 28)
                     }
                     if let outlook = model.outlook {
-                        OutlookSectionView(snapshot: outlook, now: now, measuredActivity: result.reading.activity)
+                        OutlookSectionView(snapshot: outlook, now: now, measuredActivity: result.reading.activity,
+                                           showDetails: showOutlook)
                             .padding(.top, 32)
                     }
-                    ChanceDetailsView(result: result, soon: model.outlook?.soon, now: now)
+                    ChanceDetailsView(result: result, soon: model.outlook?.soon, now: now, expanded: $detailsExpanded)
                         .padding(.top, outlookShown ? 16 : 40)
                 }
                 .animation(.bouncy, value: freshness)

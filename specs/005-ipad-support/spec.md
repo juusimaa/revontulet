@@ -25,7 +25,8 @@ swiping.
 2. **Given** that layout, **When** the user taps a station, **Then** its details show under the map
    and the chance stays as it was.
 3. **Given** a tapped station, **When** the window is resized across 800 pt, **Then** the same
-   station is still selected.
+   station is still selected, and an open "Details" panel or forecast sheet stays open.
+4. **Given** that layout and no tapped station, **Then** the map selects the station behind the chance.
 
 ### User Story 2 - A readable page in a medium window (Priority: P1)
 
