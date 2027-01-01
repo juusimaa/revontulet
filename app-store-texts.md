@@ -1,22 +1,85 @@
 # Revontulet 5.3: App Store texts
 
-(Limits: What's New 4000 chars, Description 4000 chars, Keywords 100 chars, Promotional Text 170 chars.)
+(Limits: What's New 4000 chars, Description 4000 chars, Keywords 100 chars, Promotional Text 170 chars, What to Test 4000 chars.)
 
 Screenshots (iPhone 17 Pro, 1206x2622, in app-store-header/screenshots/5.0, ignored by git; unchanged since 5.0):
 1 main, 2 widgets, 3 map, 4 forecast, 5 details, 6 alerts; for fi, sv and en.
 
-What's New is for 5.3. The description, promotional text and keywords are unchanged since 5.1.1.
+Screenshots (13-inch iPad, landscape, 2752x2064, in app-store-header/screenshots/5.3-ipad, ignored by git):
+1 main with the map, 2 forecast, 3 details, 4 alerts; for fi, sv and en.
+
+What's New and What to Test are for 5.3. The description is updated for iPad in 5.3; the promotional text and keywords are unchanged since 5.1.1.
 
 ## WHAT'S NEW IN THIS VERSION
 
 ### Finnish (fi)
+Revontulet toimii nyt myös iPadissa. Leveässä ikkunassa näet mahdollisuutesi ja revontulikartan vierekkäin, pysty- ja vaaka-asennossa. Widgetit ja hälytykset toimivat iPadissa samoin kuin iPhonessa.
+
 Revontulikartalla aseman aktiivisuusrajat on nyt merkitty omien viivojensa alle, joten näet helpommin, milloin revontulet ovat mahdollisia tai todennäköisiä.
 
 ### Swedish (sv)
+Revontulet finns nu även för iPad. I ett brett fönster ser du din chans och norrskenskartan sida vid sida, både stående och liggande. Widgetar och aviseringar fungerar på iPad precis som på iPhone.
+
 På norrskenskartan står stationens gränsvärden nu under sina egna streck, så att du lättare ser när norrsken är möjligt eller sannolikt.
 
 ### English (en)
+Revontulet now runs on iPad. In a wide window you see your chance and the aurora map side by side, in portrait and landscape. Widgets and alerts work on iPad just as they do on iPhone.
+
 On the aurora map, a station's thresholds are now labelled right under their marks, so it is easier to see when auroras are possible or probable.
+
+
+## WHAT TO TEST  (TestFlight, notes for testers)
+
+### Finnish (fi)
+Versio 5.3 tuo Revontulet iPadiin. Kokeile erityisesti näitä:
+
+iPad
+- Käännä iPadia pysty- ja vaaka-asentoon ja muuta ikkunan kokoa. Leveässä ikkunassa mahdollisuus ja kartta ovat vierekkäin, kapeassa niiden välillä pyyhkäistään.
+- Avaa ennuste ja Lisätiedot ja käännä sitten iPadia. Molempien pitäisi pysyä auki.
+- Napauta asemaa kartalla ja muuta ikkunan kokoa. Saman aseman pitäisi pysyä valittuna.
+- Liikkuuko revontulitausta sulavasti koko ikkunan leveydellä?
+- Ota hälytykset käyttöön ja napauta Lähetä testi. Ilmoituksen pitäisi tulla minuutin kuluessa.
+- Lisää widget Koti-valikkoon ja lukitusnäyttöön.
+
+iPhone
+- Pääsivun ja kartan pitäisi toimia kuten ennen. Kartalla aseman rajat on nyt merkitty omien viivojensa alle.
+- Hälytysten asetuksissa ei ole enää revontulia taustalla.
+
+Jos jokin näyttää väärältä, lähetä kuvakaappaus TestFlightin kautta ja kerro laitteen malli ja ikkunan koko.
+
+### Swedish (sv)
+Med version 5.3 kommer Revontulet till iPad. Testa gärna särskilt det här:
+
+iPad
+- Vrid din iPad mellan stående och liggande läge och ändra fönstrets storlek. I ett brett fönster visas chansen och kartan sida vid sida, i ett smalt sveper du mellan dem.
+- Öppna prognosen och Detaljer och vrid sedan din iPad. Båda ska förbli öppna.
+- Tryck på en station på kartan och ändra fönstrets storlek. Samma station ska förbli vald.
+- Rör sig norrskenet i bakgrunden mjukt över hela fönstrets bredd?
+- Slå på aviseringar och tryck på Skicka test. Notisen ska komma inom en minut.
+- Lägg till en widget på hemskärmen och låsskärmen.
+
+iPhone
+- Huvudsidan och kartan ska fungera som förut. På kartan står stationens gränsvärden nu under sina egna streck.
+- Aviseringsinställningarna har inte längre norrsken i bakgrunden.
+
+Om något ser fel ut, skicka en skärmbild via TestFlight och ange enhetens modell och fönstrets storlek.
+
+### English (en)
+Version 5.3 brings Revontulet to iPad. Please try these in particular:
+
+iPad
+- Turn the iPad between portrait and landscape, and resize the window. In a wide window the chance and the map are side by side; in a narrow one you swipe between them.
+- Open the forecast and Details, then turn the iPad. Both should stay open.
+- Tap a station on the map, then resize the window. The same station should stay selected.
+- Does the aurora in the background move smoothly across the whole window?
+- Turn on alerts and tap Send test. The notification should arrive within a minute.
+- Add a widget to the Home Screen and the Lock Screen.
+
+iPhone
+- The main page and the map should work as before. On the map, a station's thresholds are now labelled right under their marks.
+- The alert settings no longer have an aurora in the background.
+
+If something looks wrong, send a screenshot through TestFlight with your device model and window size.
 
 
 ## DESCRIPTION  (limit 4000 chars)
@@ -30,7 +93,7 @@ Sovellus laskee lähimmän aseman magnetometrimittauksista saman aktiivisuusluvu
 
 **REVONTULIKARTTA**
 
-Pyyhkäise vasemmalle, niin näet kaikki Ilmatieteen laitoksen magnetometriasemat Suomen kartalla. Kartta kertoo, missä revontulet ovat juuri nyt todennäköisiä, mahdollisia tai epätodennäköisiä kunkin aseman omien rajojen mukaan. Napauta asemaa, niin näet sen aktiivisuusluvun.
+Pyyhkäise vasemmalle, niin näet kaikki Ilmatieteen laitoksen magnetometriasemat Suomen kartalla. Kartta kertoo, missä revontulet ovat juuri nyt todennäköisiä, mahdollisia tai epätodennäköisiä kunkin aseman omien rajojen mukaan. Napauta asemaa, niin näet sen aktiivisuusluvun. iPadin leveässä ikkunassa kartta on mahdollisuutesi vieressä.
 
 **WIDGETIT**
 
@@ -54,7 +117,7 @@ Lisätiedoista näet lähimmän aseman aktiivisuuden, pimeyden, kuun vaiheen, pi
 
 **YKSITYISYYS**
 
-- Sijaintisi pysyy iPhonessasi. Mittausdatan pyynnöt kattavat koko Suomen eivätkä sisällä mitään sinusta.
+- Sijaintisi pysyy laitteessasi. Mittausdatan pyynnöt kattavat koko Suomen eivätkä sisällä mitään sinusta.
 - Ei tilejä, ei mainoksia, ei analytiikkaa, ei seurantaa.
 - Hälytykset ovat vapaaehtoisia ja käyttävät vain karkeaa aluetta Suomessa, eivät koskaan sijaintiasi.
 - Widgetit eivät kerää mitään.
@@ -77,7 +140,7 @@ Appen räknar ut samma aktivitetsvärde (R) som Meteorologiska institutet (FMI) 
 
 **NORRSKENSKARTA**
 
-Svep åt vänster för att se alla Meteorologiska institutets magnetometerstationer på en karta över Finland. Kartan visar var norrsken är sannolikt, möjligt eller osannolikt just nu, enligt varje stations egna gränser. Tryck på en station för att se dess aktivitetsvärde.
+Svep åt vänster för att se alla Meteorologiska institutets magnetometerstationer på en karta över Finland. Kartan visar var norrsken är sannolikt, möjligt eller osannolikt just nu, enligt varje stations egna gränser. Tryck på en station för att se dess aktivitetsvärde. I ett brett fönster på iPad visas kartan bredvid din chans.
 
 **WIDGETS**
 
@@ -101,7 +164,7 @@ Under Detaljer ser du aktiviteten vid närmaste station, mörkret, månens fas, 
 
 **INTEGRITET**
 
-- Din position stannar i din iPhone. Förfrågningarna om mätdata täcker hela Finland och innehåller inget om dig.
+- Din position stannar på din enhet. Förfrågningarna om mätdata täcker hela Finland och innehåller inget om dig.
 - Inga konton, ingen reklam, ingen analys, ingen spårning.
 - Aviseringar är frivilliga och använder bara ett grovt område i Finland, aldrig din position.
 - Widgetarna samlar inte in något.
@@ -124,7 +187,7 @@ The app calculates the same activity value (R) that the Finnish Meteorological I
 
 **AURORA MAP**
 
-Swipe left to see every FMI magnetometer station on a map of Finland. The map shows where auroras are probable, possible or unlikely right now, against each station's own thresholds. Tap a station to see its activity value.
+Swipe left to see every FMI magnetometer station on a map of Finland. The map shows where auroras are probable, possible or unlikely right now, against each station's own thresholds. Tap a station to see its activity value. In a wide window on iPad, the map sits beside your chance.
 
 **WIDGETS**
 
@@ -148,7 +211,7 @@ Open Details to see the activity at the nearest station, darkness, the moon's ph
 
 **PRIVACY**
 
-- Your location stays on your iPhone. Requests for measurement data cover all of Finland and contain nothing about you.
+- Your location stays on your device. Requests for measurement data cover all of Finland and contain nothing about you.
 - No accounts, no ads, no analytics, no tracking.
 - Alerts are optional and use only a coarse area of Finland, never your position.
 - Widgets collect nothing.
