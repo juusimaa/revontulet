@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// The moon, the "soon" line and the outlook with stubbed FMI and NOAA data
@@ -153,6 +154,31 @@ final class OutlookUITests: XCTestCase {
         let expectation = XCTNSPredicateExpectation(predicate: scrolledIntoPlace, object: title)
         _ = XCTWaiter().wait(for: [expectation], timeout: 5)
         XCTAssertLessThan(title.frame.minY - bar.frame.maxY, 100, "\(title.frame) \(bar.frame)")
+    }
+
+    /// An iPad mini changes layout every time it turns; what the user opened stays open.
+    @MainActor
+    func testTurningAnIPadMiniKeepsTheSheetAndDetailsOpen() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPhone stays in portrait")
+        XCUIDevice.shared.orientation = .portrait
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let app = launch("storm", time: Self.darkNight)
+        let tonight = app.element("outlookTonight")
+        XCTAssertTrue(tonight.waitForExistence(timeout: 15))
+        try XCTSkipUnless(app.element("pageDots").exists, "Larger iPads are side by side in portrait too")
+        app.buttons["detailsToggle"].tap()
+        tonight.tap()
+        let note = app.staticTexts["This is a forecast, not a measurement"]
+        XCTAssertTrue(note.waitForExistence(timeout: 5))
+
+        XCUIDevice.shared.orientation = .landscapeLeft
+
+        // Long enough for the turn to finish and a closing sheet to be gone.
+        XCTAssertFalse(note.waitForNonExistence(timeout: 3))
+        app.navigationBars["Outlook details"].buttons.firstMatch.tap()
+        XCTAssertTrue(note.waitForNonExistence(timeout: 5))
+        XCTAssertFalse(app.element("pageDots").exists)
+        XCTAssertEqual(app.buttons["detailsToggle"].value as? String, "Expanded")
     }
 
     /// A stubbed run, then a relaunch with every request failing: the outlook comes from cache.

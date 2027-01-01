@@ -23,6 +23,10 @@ request, because the first one leaves the app iPhone only.
 tapped station, an open "Details" panel and an open forecast sheet are kept; the scroll position is
 not.
 
+**Launch screen**: iPad gets its own square image, `launch-background@2x~ipad.png`, which the existing
+storyboard crops in either orientation. It was drawn with a port of `tools/render-store-header.swift`,
+because that script needs macOS; running the script replaces it with nearly the same picture.
+
 ## Constitution Check
 
 | Principle | Result |

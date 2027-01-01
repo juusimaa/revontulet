@@ -67,7 +67,7 @@ targets:
           municipality. Your position is never sent anywhere; aurora alerts, if you turn them on,
           share only a coarse area of Finland.
         INFOPLIST_KEY_UILaunchStoryboardName: LaunchScreen
-        # iPhone only: iPad windows can be any size, so iPad takes every orientation.
+        # iPhone stays in portrait. iPad windows can be any size, so iPad takes every orientation.
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: >-
           UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown
