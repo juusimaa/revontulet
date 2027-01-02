@@ -36,21 +36,25 @@ Optional aurora alerts send a notification when the chance in your area of Finla
 level you choose, even when the app is closed. See [Aurora alerts](#aurora-alerts).
 
 <p align="center">
-  <img src="docs/images/main-screen-oulu.png" alt="Main screen in Oulu on a dark, clear evening: the chance to see the aurora is High, with good conditions, measured at the Oulujärvi station 100 km away. The open details panel shows probable geomagnetic activity (R 309), a dark sky and clear weather. The toolbar has the place, alerts and refresh buttons" width="300" />
+  <img src="docs/images/main-screen-oulu.png" alt="Main screen in Oulu on a dark, clear evening: the chance to see the aurora is High, with good conditions, measured at the Oulujärvi station 100 km away. Activity is likely to continue, and the forecast is High for the rest of tonight and Moderate for tomorrow night. The toolbar has the place, alerts and refresh buttons" width="300" />
 </p>
 
-<p align="center"><sub>The main screen in Oulu during strong geomagnetic activity. The data in this
-screenshot is synthetic.</sub></p>
+<p align="center">
+  <img src="docs/images/ipad-main-screen-oulu.png" alt="The same evening on an iPad in landscape: the chance and the forecast on the left, and on the right the map of Finland with every station showing a probable aurora and the Oulujärvi station's activity against its thresholds" width="720" />
+</p>
 
-> **Status:** version 5.0, with the aurora main screen, aurora alerts, the moon, the "soon" line,
-> the two-night outlook, the station map and widgets, is [on the App Store](https://apps.apple.com/app/id6826496434).
+<p align="center"><sub>The main screen in Oulu during strong geomagnetic activity, on iPhone and iPad.
+The data in these screenshots is synthetic.</sub></p>
+
+> **Status:** the app is [on the App Store](https://apps.apple.com/app/id6826496434). iPad support
+> comes with version 5.3.
 > Support: [juusimaa.github.io/revontulet/support](https://juusimaa.github.io/revontulet/support).
 > See
 > [specs/001-aurora-main-screen](specs/001-aurora-main-screen/),
 > [specs/002-aurora-alerts](specs/002-aurora-alerts/),
 > [specs/003-aurora-outlook](specs/003-aurora-outlook/),
 > [specs/004-ios-widgets](specs/004-ios-widgets/) and
-> [specs/005-ipad-support](specs/005-ipad-support/) (in progress).
+> [specs/005-ipad-support](specs/005-ipad-support/).
 
 ## Principles
 
@@ -134,7 +138,7 @@ name; the device shows the text in its own language. In the settings you can sen
 notification.
 
 <p align="center">
-  <img src="docs/images/alert-settings-oulu.png" alt="Aurora alerts settings, turned on for the Oulujärvi area and confirmed now. The area follows the place on the main screen, with at most three alerts a night. The threshold is High, for high chances only, and a Send test button is below" width="300" />
+  <img src="docs/images/alert-settings-oulu.png" alt="Aurora alerts settings, turned on for the Oulujärvi area and confirmed now. The area follows the place on the main screen, with at most three alerts a night. The threshold is Moderate, for moderate and high chances, and a Send test button is below" width="300" />
 </p>
 
 ### What the service keeps
