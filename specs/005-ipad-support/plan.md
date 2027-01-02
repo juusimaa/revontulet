@@ -23,9 +23,13 @@ request, because the first one leaves the app iPhone only.
 tapped station, an open "Details" panel and an open forecast sheet are kept; the scroll position is
 not.
 
-**Launch screen**: iPad gets its own square image, `launch-background@2x~ipad.png`, which the existing
+**Launch screen**: iPad gets its own square image, `launch-artwork@2x~ipad.png`, which the existing
 storyboard crops in either orientation. It was drawn with a port of `tools/render-store-header.swift`,
 because that script needs macOS; running the script replaces it with nearly the same picture.
+The first version, 2752 × 2752, showed as plain black on a real iPad: decoded it takes 30 MB, and iOS
+allows a launch screen about 25 MB. It now ships at 1890 × 1890 (14 MB), under a new file name
+because iOS caches the launch screen. To check it (T014 in [tasks.md](tasks.md)), open the app paused:
+`xcrun devicectl device process launch --device <id> --start-stopped --terminate-existing fi.juusimaa.revontulet`.
 
 ## Constitution Check
 
@@ -35,7 +39,7 @@ because that script needs macOS; running the script replaces it with nearly the 
 | II. Privacy by Design | Pass: nothing new is read, stored or sent |
 | III. Shared Core, Native Shells | Pass: layout only, in the app |
 | IV. Test-First | Pass: the width rule has unit tests |
-| V. Performance & Efficiency | To check: the moving sky on a 13-inch screen |
+| V. Performance & Efficiency | Pass: the moving sky is smooth on a real iPad |
 | VI. Native, Polished UX | Open: see below |
 
 ## Complexity Tracking
