@@ -16,10 +16,11 @@
 - [x] T007 Give the launch screen artwork that works in landscape
 - [x] T008 Change "this iPhone" to "this device" in `Localizable.xcstrings`, in fi, sv and en (FR-008)
 - [x] T009 Make the map UI tests work when the map is already visible, add one that turns an iPad mini with the forecast sheet and "Details" open
-- [ ] T010 Run all UI tests on an iPhone simulator, an iPad mini and a larger iPad
-- [ ] T011 Check the launch screen in both orientations, the sheets and the widgets on iPad
+- [ ] T010 Run all UI tests on an iPhone simulator, an iPad mini and a larger iPad (run 2027-01-01; six still fail, listed in PR #36)
+- [x] T011 Check the sheets and the widgets on iPad
+- [ ] T014 Check the launch screen on iPad in both orientations (was black in 5.3 build 50, image since made smaller; check the next TestFlight build)
 
 ## Phase 3: Release
 
-- [ ] T012 Test on a real iPad through TestFlight: alerts, location, widgets and smooth animation
+- [x] T012 Test on a real iPad through TestFlight: alerts, location, widgets and smooth animation
 - [x] T013 Update the README, privacy policy, support page and App Store texts, and take 13-inch screenshots

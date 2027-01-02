@@ -7,11 +7,13 @@
 // - launch-background.png (portrait, 1290 × 2796, sRGB): the launch screen, shown full-bleed (aspect
 //   fill) by Revontulet/Resources/LaunchScreen.storyboard. The app ships it as plain files
 //   and not in the asset catalog (the launch screen drew a catalog image as solid black on a device):
-//     cp <output directory>/launch-background.png Revontulet/Resources/launch-background@3x.png
-//     sips -z 1864 860 <output directory>/launch-background.png --out Revontulet/Resources/launch-background@2x.png
+//     cp <output directory>/launch-background.png Revontulet/Resources/launch-artwork@3x.png
+//     sips -z 1864 860 <output directory>/launch-background.png --out Revontulet/Resources/launch-artwork@2x.png
 // - launch-background-ipad.png (square, 2752 × 2752, sRGB): the same for iPad, cropped by either
-//   orientation:
-//     cp <output directory>/launch-background-ipad.png Revontulet/Resources/launch-background@2x~ipad.png
+//   orientation. Shipped at 1890 × 1890, no more pixels than the iPhone image, because an iPad drew the
+//   full size as solid black:
+//     sips -z 1890 1890 <output directory>/launch-background-ipad.png --out Revontulet/Resources/launch-artwork@2x~ipad.png
+//   iOS caches the launch screen, so rename the launch-artwork files when the picture changes.
 // Each format also gets a text-free variant. All are opaque PNGs in Display P3, except the launch
 // image, which is sRGB.
 // Development tool only. Usage: swift tools/render-store-header.swift [output directory]
