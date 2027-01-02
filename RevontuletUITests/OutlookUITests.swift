@@ -145,15 +145,16 @@ final class OutlookUITests: XCTestCase {
         tomorrow.tap()
         let title = app.element("outlookDetailsTomorrow")
         XCTAssertTrue(title.waitForExistence(timeout: 5))
-        // The sheet scrolls to it once it has appeared: just under the navigation bar.
+        // The sheet scrolls to it once it has appeared: just under the navigation bar, or to the end
+        // of the content on a large iPad, where the rest is too short to scroll further.
+        let end = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Source: Finnish'")).firstMatch
         let bar = app.navigationBars["Outlook details"].firstMatch
         let scrolledIntoPlace = NSPredicate { element, _ in
             guard let title = element as? XCUIElement else { return false }
-            return title.frame.minY - bar.frame.maxY <= 100
+            return title.frame.minY - bar.frame.maxY <= 100 || end.isHittable
         }
         let expectation = XCTNSPredicateExpectation(predicate: scrolledIntoPlace, object: title)
-        _ = XCTWaiter().wait(for: [expectation], timeout: 5)
-        XCTAssertLessThan(title.frame.minY - bar.frame.maxY, 100, "\(title.frame) \(bar.frame)")
+        XCTAssertEqual(XCTWaiter().wait(for: [expectation], timeout: 5), .completed, "\(title.frame) \(bar.frame)")
     }
 
     /// An iPad mini changes layout every time it turns; what the user opened stays open.

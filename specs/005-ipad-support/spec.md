@@ -47,7 +47,8 @@ swiping.
   below that.
 - **FR-002**: At accessibility text sizes the pages MUST stay separate at every width.
 - **FR-003**: Page content MUST NOT grow wider than 600 pt.
-- **FR-004**: The layout on an iPhone MUST NOT change.
+- **FR-004**: The layout on an iPhone MUST NOT change, except that at accessibility text sizes the
+  content fades out above the page dots instead of running under them.
 - **FR-005**: The aurora background MUST keep moving while the chance is visible, whichever page was
   selected last.
 - **FR-006**: VoiceOver MUST read one half to the end before the other.

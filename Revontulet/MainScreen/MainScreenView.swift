@@ -169,10 +169,10 @@ struct MainScreenView: View {
         }
     }
 
-    /// Wide windows at accessibility text sizes are short for their content, so it always runs under
-    /// the page dots; there it fades out above them.
+    /// At accessibility text sizes the content always runs under the page dots; there it fades out
+    /// above them.
     private var dotsNeedClearing: Bool {
-        layout == .pages && width >= MainScreenLayout.sideBySideMinimumWidth
+        layout == .pages && dynamicTypeSize.isAccessibilitySize
     }
     private static let dotsHeight: CGFloat = 32
     private static let dotsFade: CGFloat = 24

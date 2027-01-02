@@ -252,9 +252,13 @@ final class AlertSettingsUITests: XCTestCase {
     /// Contrast is left out for the same reason as on the main screen: the audit samples the
     /// moving sky behind the text. The system toolbar's Done button keeps a fixed size by design
     /// and offers the Large Content Viewer instead, so its Dynamic Type issue is expected.
+    /// On iPad the main screen shows dimmed around the sheet, and the audit reports its text as
+    /// inaccessible because VoiceOver rightly skips it; iPhone runs that check on the same sheet.
     @MainActor
     private func audit(_ app: XCUIApplication, _ state: String) throws {
-        try app.performAccessibilityAudit(for: XCUIAccessibilityAuditType.all.subtracting(.contrast)) { issue in
+        var types = XCUIAccessibilityAuditType.all.subtracting(.contrast)
+        if UIDevice.current.userInterfaceIdiom == .pad { types.remove(.elementDetection) }
+        try app.performAccessibilityAudit(for: types) { issue in
             if issue.auditType == .dynamicType, issue.element?.identifier == "alertSettingsDone" { return true }
             XCTFail("\(state): \(issue.auditType) \(issue.compactDescription) – \(issue.element?.label ?? "?")")
             return true
