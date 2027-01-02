@@ -2,8 +2,8 @@
 
 (Limits: What's New 4000 chars, Description 4000 chars, Keywords 100 chars, Promotional Text 170 chars, What to Test 4000 chars.)
 
-Screenshots (iPhone 17 Pro, 1206x2622, in app-store-header/screenshots/5.0, ignored by git; unchanged since 5.0):
-1 main, 2 widgets, 3 map, 4 forecast, 5 details, 6 alerts; for fi, sv and en.
+Screenshots (iPhone 17 Pro, 1206x2622, in app-store-header/screenshots/5.3-iphone, ignored by git):
+1 main, 3 map, 4 forecast, 5 details, 6 alerts; for fi, sv and en. 2 widgets is unchanged since 5.0: keep the one in App Store Connect.
 
 Screenshots (13-inch iPad, landscape, 2752x2064, in app-store-header/screenshots/5.3-ipad, ignored by git):
 1 main with the map, 2 forecast, 3 details, 4 alerts; for fi, sv and en.
@@ -17,15 +17,21 @@ Revontulet toimii nyt myös iPadissa. Leveässä ikkunassa näet mahdollisuutesi
 
 Revontulikartalla aseman aktiivisuusrajat on nyt merkitty omien viivojensa alle, joten näet helpommin, milloin revontulet ovat mahdollisia tai todennäköisiä.
 
+VoiceOver lukee nyt kartan selitteen, eivätkä sivun pisteet enää peitä tekstiä suurimmilla tekstikoilla.
+
 ### Swedish (sv)
 Revontulet finns nu även för iPad. I ett brett fönster ser du din chans och norrskenskartan sida vid sida, både stående och liggande. Widgetar och aviseringar fungerar på iPad precis som på iPhone.
 
 På norrskenskartan står stationens gränsvärden nu under sina egna streck, så att du lättare ser när norrsken är möjligt eller sannolikt.
 
+VoiceOver läser nu upp kartans teckenförklaring, och sidprickarna täcker inte längre texten vid de största textstorlekarna.
+
 ### English (en)
 Revontulet now runs on iPad. In a wide window you see your chance and the aurora map side by side, in portrait and landscape. Widgets and alerts work on iPad just as they do on iPhone.
 
 On the aurora map, a station's thresholds are now labelled right under their marks, so it is easier to see when auroras are possible or probable.
+
+VoiceOver now reads the map legend, and the page dots no longer cover text at the largest text sizes.
 
 
 ## WHAT TO TEST  (TestFlight, notes for testers)
@@ -45,6 +51,10 @@ iPhone
 - Pääsivun ja kartan pitäisi toimia kuten ennen. Kartalla aseman rajat on nyt merkitty omien viivojensa alle.
 - Hälytysten asetuksissa ei ole enää revontulia taustalla.
 
+VoiceOver ja suuri teksti
+- VoiceOverin pitäisi lukea ensin mahdollisuus ja sitten kartta selitteineen.
+- Valitse suurin tekstikoko. Sivun pisteiden ei pitäisi peittää tekstiä.
+
 Jos jokin näyttää väärältä, lähetä kuvakaappaus TestFlightin kautta ja kerro laitteen malli ja ikkunan koko.
 
 ### Swedish (sv)
@@ -62,6 +72,10 @@ iPhone
 - Huvudsidan och kartan ska fungera som förut. På kartan står stationens gränsvärden nu under sina egna streck.
 - Aviseringsinställningarna har inte längre norrsken i bakgrunden.
 
+VoiceOver och stor text
+- VoiceOver ska läsa upp först chansen och sedan kartan med teckenförklaringen.
+- Välj den största textstorleken. Sidprickarna ska inte täcka texten.
+
 Om något ser fel ut, skicka en skärmbild via TestFlight och ange enhetens modell och fönstrets storlek.
 
 ### English (en)
@@ -78,6 +92,10 @@ iPad
 iPhone
 - The main page and the map should work as before. On the map, a station's thresholds are now labelled right under their marks.
 - The alert settings no longer have an aurora in the background.
+
+VoiceOver and large text
+- VoiceOver should read the chance first, then the map with its legend.
+- Choose the largest text size. The page dots should not cover any text.
 
 If something looks wrong, send a screenshot through TestFlight with your device model and window size.
 
