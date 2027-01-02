@@ -344,8 +344,7 @@ private struct MapLegend: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .font(.caption)
         .foregroundStyle(.white.opacity(0.8))
-        .accessibilityElement(children: .ignore)
-        .accessibilityHidden(true)
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder private var items: some View {

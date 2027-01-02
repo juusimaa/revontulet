@@ -28,7 +28,7 @@ storyboard crops in either orientation. It was drawn with a port of `tools/rende
 because that script needs macOS; running the script replaces it with nearly the same picture.
 The first version, 2752 × 2752, showed as plain black on a real iPad: decoded it takes 30 MB, and iOS
 allows a launch screen about 25 MB. It now ships at 1890 × 1890 (14 MB), under a new file name
-because iOS caches the launch screen. To check it (T014 in [tasks.md](tasks.md)), open the app paused:
+because iOS caches the launch screen, and works on a real iPad. To check a launch screen, open the app paused:
 `xcrun devicectl device process launch --device <id> --start-stopped --terminate-existing fi.juusimaa.revontulet`.
 
 ## Constitution Check
@@ -40,10 +40,10 @@ because iOS caches the launch screen. To check it (T014 in [tasks.md](tasks.md))
 | III. Shared Core, Native Shells | Pass: layout only, in the app |
 | IV. Test-First | Pass: the width rule has unit tests |
 | V. Performance & Efficiency | Pass: the moving sky is smooth on a real iPad |
-| VI. Native, Polished UX | Open: see below |
+| VI. Native, Polished UX | Pass: checked in resized windows, three languages and the largest text size |
 
 ## Complexity Tracking
 
 | Deviation | Why | Before release |
 |---|---|---|
-| The layout was written without the `ios-ui-craft` screenshot loop (principle VI) | It was written where Xcode is not available | T005 in [tasks.md](tasks.md) |
+| The layout was written without the `ios-ui-craft` screenshot loop (principle VI) | It was written where Xcode is not available | Done afterwards, T005 in [tasks.md](tasks.md) |
